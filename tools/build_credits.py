@@ -1,0 +1,31 @@
+"""Writes docs/assets.json (full provenance) and public/assets/credits.json (shown in the game) from the fetch records. Deletes nothing.
+Add new downloads to the records in tools/models.json, docs/sounds.json, docs/art.json or the Poly Haven list in docs/assets.json, then run this."""
+import json, os, glob, urllib.request
+J = lambda p: json.load(open(p, encoding='utf8'))
+W = lambda p, o, **k: json.dump(o, open(p, 'w', encoding='utf8'), ensure_ascii=False, **k)
+old = J('docs/assets.json'); ph = [q for q in old if 'polyhaven.com' in q.get('source', '')]
+have = {os.path.basename(f)[:-4] for f in glob.glob('public/assets/models/*.glb')}; x = {os.path.basename(f)[:-4] for f in glob.glob('public/assets/models/x/*.glb')}
+tex = {os.path.basename(f)[:-5] for f in glob.glob('public/assets/tex/*.webp')}; ph = [q for q in ph if (q['use'].split()[-1] in tex if q['use'].startswith('texture') else not q['use'].startswith('model') or q['id'] in have)]; ids = {q['id'] for q in ph}
+for k, v in J('public/assets/sky/sky.json').items():
+    if v['src'] in ids or not os.path.exists(f'public/assets/sky/{k}.webp'): continue
+    r = json.load(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/info/' + v['src'], headers={'User-Agent': 'uw-sim-data-fetch/0.1'}), timeout=30))
+    ph.append({'id': v['src'], 'use': 'sky ' + k, 'source': 'https://polyhaven.com/a/' + v['src'], 'license': 'CC0 1.0', 'authors': list(r['authors'])})
+mods = [{'id': q['id'], 'use': 'model', 'title': q['name'], 'source': q['url'].replace('/none-', '/'), 'license': 'CC BY 4.0', 'authors': [q['author']], 'changes': 'simplified, textures resized'} for q in J('tools/models.json') if q['id'] in x or q['id'] in ('chute', 'balloon') or (q['id'] == 'carpack' and any(i.startswith('car') and i[3:].isdigit() for i in x))]
+mods.append({'id': 'blade', 'use': 'ODM gear blades', 'title': 'Low poly sword 903', 'source': 'https://opengameart.org/content/3d-swords-lowpol-cc0', 'license': 'CC0 1.0', 'authors': ['CC0 Game Assets'], 'changes': 'Draco compression removed'})
+mods.append({'id': 'husk', 'use': 'Husk the dog', 'title': 'Animated Dog, Shiba Inu', 'source': 'https://sketchfab.com/3d-models/9abfce885a834399b2c3ccaed51cd474', 'license': 'CC BY 4.0', 'licenseUrl': 'https://creativecommons.org/licenses/by/4.0/', 'authors': ['quander'], 'changes': 'simplified, repainted as a husky, fur, collar and walking added (tools/husk_coat.py, tools/husk_mesh.mjs, src/pals/dog.ts)'})
+snd = [{'id': q['file'].replace('File:', ''), 'use': 'sound ' + ', '.join(q['used']), 'source': q['page'], 'license': q['license'], 'licenseUrl': q.get('licenseUrl'), 'authors': [q['author']], 'changes': 'trimmed, levelled, converted to MP3'} for q in J('docs/sounds.json')]
+art = [{'id': q['title'].replace('File:', ''), 'use': 'painting', 'source': q['page'], 'license': q['license'], 'authors': []} for q in J('docs/art.json')] if os.path.isdir('public/assets/art') else []
+other = [
+ {'id': 'OpenStreetMap', 'use': 'streets, buildings, paths, places', 'source': 'https://www.openstreetmap.org/copyright', 'license': 'ODbL 1.0', 'authors': ['OpenStreetMap contributors']},
+ {'id': 'Seattle building outlines 2023', 'use': 'building outlines', 'source': 'https://data.seattle.gov', 'license': 'City of Seattle open data', 'authors': ['City of Seattle']},
+ {'id': 'USGS 3DEP lidar WA_KingCo_1_2021, DTM and imagery', 'use': 'heights, terrain, roofs, ground colours', 'source': 'https://www.usgs.gov/3d-elevation-program', 'license': 'Public domain', 'authors': ['U.S. Geological Survey']},
+ {'id': 'Terrain Tiles (terrarium)', 'use': 'mountains and hills beyond the map', 'source': 'https://registry.opendata.aws/terrain-tiles/', 'license': 'Public domain and open data, see source', 'authors': ['Mapzen', 'USGS', 'NASA', 'and others']},
+ {'id': 'MakeHuman system assets', 'use': 'people, clothes, hair; body and face of S.S. (suit, cape, emblem, hair and poses are original, tools/hero.py and src/hero); body and clothes of Bob the Mongoose (cape, mask and badge are original, src/pals/bob.ts and tools/bob_cloth.py); body of the green giant in the chess resignation scene (skin, horns, teeth, torn clothes and poses are original, tools/giant.py and src/chess/giant.ts)', 'source': 'https://static.makehumancommunity.org', 'license': 'CC0 1.0', 'authors': ['MakeHuman community']},
+ {'id': 'Solar System Scope textures: Earth day map, Earth clouds, Mars, Milky Way', 'use': 'space part of the chess resignation scene', 'source': 'https://www.solarsystemscope.com/textures/', 'license': 'CC BY 4.0', 'licenseUrl': 'https://creativecommons.org/licenses/by/4.0/', 'authors': ['Solar System Scope (INOVE)'], 'changes': 'resized, converted to WebP; the Mars map is recolored and broken into pieces to make a fictional planet'},
+ {'id': 'Universal Animation Library', 'use': 'people animation', 'source': 'https://quaternius.com', 'license': 'CC0 1.0', 'authors': ['Quaternius']},
+ {'id': 'Bricolage Grotesque', 'use': 'font', 'source': 'https://fontsource.org/fonts/bricolage-grotesque', 'license': 'SIL OFL 1.1', 'authors': ['Mathieu Triay']},
+ {'id': 'Figtree', 'use': 'font', 'source': 'https://fontsource.org/fonts/figtree', 'license': 'SIL OFL 1.1', 'authors': ['Erik Kennedy']}]
+W('docs/assets.json', ph + mods + snd + art + other, indent=1)
+t = lambda L: [{k: q[k] for k in ('id', 'title', 'authors', 'license', 'source') if q.get(k)} for q in L]
+W('public/assets/credits.json', {'polyhaven': t(ph), 'models': t(mods), 'sounds': t(snd), 'art': t(art)}, separators=(',', ':'))
+print(len(ph), 'Poly Haven', len(mods), 'models', len(snd), 'sounds', len(art), 'paintings'); print('files without a record:', x - {q['id'] for q in mods} - {i for i in x if i[3:].isdigit()}, have - {q['id'] for q in ph})

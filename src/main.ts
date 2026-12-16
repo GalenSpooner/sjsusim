@@ -1,0 +1,97 @@
+/** Boot, main loop and quality control. */
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { G, clamp } from './core/ctx';
+import { Input } from './core/input';
+import { loadSettings } from './core/state';
+import { World } from './world/world';
+import { U } from './world/materials';
+import { initChars } from './npc/chars';
+import { Player } from './player/player';
+import { Vehicles } from './vehicles/vehicles';
+import { Crowd } from './npc/crowd';
+import { Game, campus } from './game/game';
+import { Sound } from './audio/sound';
+import { Post } from './core/post';
+import { edge, spread } from './game/edge';
+import { SS } from './hero/ss';
+import { Mog } from './mog/mog';
+import { Chess } from './chess/chess';
+import { Pals } from './pals/pals';
+import { UI } from './ui/ui';
+import { Net } from './net/net';
+import { Others, readState } from './net/others';
+import { Voice } from './net/voice';
+import { Races } from './game/race';
+import { ROY, UWRoyale } from './game/royale';
+import { Tumbling } from './titan/tumbling';
+import { Undead } from './undead/undead';
+import { Rags } from './ragdoll/ragdoll';
+import { Duels } from './net/duel';
+import { skids } from './vehicles/skid';
+import { Loading, applySettings, title } from './ui/menu';
+
+const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
+const V = new THREE.Vector3(); const post = new Post(); let ratio = 1, slow = 0, quick = 0; const perf = { cpu: 0, frame: 16, calls: 0, tris: 0 };
+
+function resize() { const r = G.r, w = innerWidth, h = innerHeight; r.setPixelRatio(clamp(Math.min(devicePixelRatio, 1.5) * G.set.scale * (post.on ? 1 : ratio), .4, 2)); post.scale = ratio; r.setSize(w, h, false); G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); }
+function quality() {
+  const s = G.set, w = G.world, hi = s.quality === 'high', lo = s.quality === 'low'; w.view = s.view; w.nearD = lo ? 80 : hi ? 130 : 100; w.sky.shadowR = lo ? 55 : hi ? 110 : 85; G.r.shadowMap.enabled = s.shadows; w.sky.sun.castShadow = s.shadows;
+  const m = lo ? 1024 : hi ? 3072 : 2048, q = w.sky.sun.shadow; if (q.mapSize.x !== m) { q.mapSize.set(m, m); q.map?.dispose(); q.map = null; } if (!s.auto) ratio = 1; post.quality(s.quality); if (w.trees) { w.trees.near = lo ? 35 : hi ? 70 : 50; w.trees.full = lo ? 10 : hi ? 32 : 18; } if (w.grass) w.grass.dens = lo ? .35 : hi ? 1 : .75; G.cam.far = Math.max(2600, s.view * 2.4); resize();
+}
+/** Trades resolution for frame rate, aiming at 60. A drop that does not help (the processor is the limit) is taken back; a rise that fails waits longer before the next try. */
+const AD = { was: 0, from: 0, wait: 240, rose: -1e9, n: 0 };
+function adapt(ms: number) {
+  perf.frame = perf.frame * .94 + ms * .06; if (!G.set.auto || document.hidden || ms > 250 || !G.playing) return; AD.n++; const f = perf.frame;
+  if (AD.was && AD.n === AD.from + 90) { if (f > AD.was * .97 && ratio < 1) { ratio = Math.min(1, ratio + .1); resize(); slow = -900; } AD.was = 0; return; }
+  if (f > 18.6) { slow++; quick = 0; } else if (f < 17.4) { quick++; if (slow > 0) slow = 0; } else quick = 0;
+  if (slow > 45 && ratio > .65) { if (AD.n - AD.rose < 400) AD.wait = Math.min(7200, AD.wait * 3); AD.was = f; AD.from = AD.n; ratio = Math.max(.65, ratio - .1); slow = 0; resize(); } else if (quick > AD.wait && ratio < 1) { AD.rose = AD.n; ratio = Math.min(1, ratio + .1); quick = 0; resize(); }
+}
+
+let last = performance.now(), titleT = 0, tick = 0;
+function frame(now: number) {
+  const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
+  if (!G.playing) {
+    titleT += dt; const a = titleT * .035 + 2.2, x = -161 + Math.sin(a) * 44, z = 464 + Math.cos(a) * 44; /* 44 m keeps the whole circle clear of buildings and trees */
+    G.cam.position.set(x, w.T.at(-161, 464) + 19, z); G.cam.lookAt(-161, w.T.at(-161, 464) + 11, 464); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(-161, 60, 464), G.cam.position); G.ui?.update(dt);
+  } else {
+    const I = G.input, ui = G.ui, P = G.player; I.poll(); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
+    if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.rag.update(dt); }
+    G.race.update(dt); G.royale.update(dt); G.titan.update(dt); skids.update(G.t);
+    G.net.update(dt, readState); G.others.update(dt); P.person.stands(P.mode === 'foot' && P.ground && P.wr.k < .02 && !P.flip.on && !G.veh.cur && !G.ss.flying);
+    if (G.rag.slip.camera(dt)) { /* the wet-brick fall */ } else if (G.royale.camera(dt)) { /* the bus or the winner's moment */ } else if (G.titan.camera(dt)) { /* the Tumbling */ } else if (G.undead.camera(dt)) { /* the dance */ } else if (G.mog.on) G.mog.camera(dt); else if (G.chess.on) G.chess.camera(dt); else G.ss.camera(dt); w.update(P.p, G.cam, G.t, 1); w.sky.sunny = G.royale.on || G.titan.air; w.sky.red = G.titan.red; w.sky.update(G.royale.on ? 13 : G.titan.air ? 14 : G.mog.on ? G.mog.hour : G.s.hour, dt, P.p, G.cam.position); G.mog.light(); G.others.labels(dt); G.voice.update(dt); G.snd.update(dt); I.end();
+  }
+  const sm = G.r.shadowMap; sm.autoUpdate = false; if (++tick % (G.set.quality !== 'high' || perf.frame > 20 ? 2 : 1) === 0) sm.needsUpdate = true; // sun shadows every other frame, unless set to high with time to spare
+  const rg = G.chess?.rage, sp = rg?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp; post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else post.render(G.r, G.scene, G.cam, G.t, w.far); G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
+}
+
+async function boot() {
+  const load = new Loading(root);
+  try {
+    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: loadSettings().quality === 'low', /* otherwise the scene target is multisampled */ powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95;
+    G.r = r; G.scene = new THREE.Scene(); G.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .08, 3200); G.set = loadSettings(); G.t = 0; G.playing = false; G.R = RAPIER; await RAPIER.init(); G.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); G.snd = new Sound(); G.input = new Input(cv, G.set.keys);
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); const l = new Loading(root); l.fail('The graphics driver reset. Reload the page to carry on .'); });
+    const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', quality);
+    w.onChunk = (c, near) => { G.veh?.addChunk(c.key, c.data, near); G.crowd?.addSeats(c.key, c.data); }; w.onDrop = k => { G.veh?.dropChunk(k); G.crowd?.dropSeats(k); };
+    G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); last = performance.now(); r.setAnimationLoop(t => { adapt(t - last); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
+    await title(ui); G.snd.start(); applySettings(); await start();
+  } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
+}
+async function start() {
+  const l = new Loading(root), w = G.world, s = G.s; try {
+    l.set(.05, 'Waking the geese'); G.crowd = new Crowd(); G.veh = new Vehicles(); await G.veh.init(); l.set(.2, 'Sweeping Red Square'); G.player = new Player(); await G.player.init(); l.set(.35, 'Handing out backpacks'); G.game = new Game(); G.ss = new SS(); G.mog = new Mog(); G.chess = new Chess(); G.pals = new Pals(); await G.chess.init(); await G.game.init(); G.others = new Others(); skids.init(); G.race = new Races(); G.royale = new UWRoyale(); G.titan = new Tumbling(); await G.titan.init(); G.undead = new Undead(); await G.undead.init(); G.rag = new Rags(); G.duel = new Duels(); await G.crowd.init(p => l.set(.35 + p * .3, 'Filling Red Square')); if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } G.game.weather();
+    for (const c of w.chunks.values()) { G.veh.addChunk(c.key, c.data, c.near); G.crowd.addSeats(c.key, c.data); } const y = Math.max(w.T.at(s.x, s.z), w.meta.lake) + .3; G.player.teleport(s.x, y, s.z, s.yaw); G.player.cy = s.yaw + Math.PI; w.sky.set(s.weather as 'clear'); w.sky.update(s.hour, 5, G.player.p, G.cam.position);
+    G.others.sync(); l.set(.72, 'Laying bricks'); const t0 = performance.now(); await G.ui.wait(() => { w.update(G.player.p, G.cam, G.t, 4); l.set(Math.min(.97, .72 + (performance.now() - t0) / 60000), 'Laying bricks'); return w.ready(s.x, s.z); }, 45000);
+    { const [x, z] = spread(s.x, s.z); G.player.teleport(x, x === s.x ? y : Math.max(y, w.T.at(x, z) + .3), z, s.yaw); } G.phys.step(); G.game.begin(); await G.veh.initTraffic(); G.playing = true; G.net.flush(readState()); G.ui.show(true); G.ui.netChanged(); if (G.net.on) G.ui.banner(`Campus ${G.net.code}`, G.ui.soc.here()); G.input.enabled = true; l.done(); setTimeout(() => void G.ss.init().catch(e => console.error(e)).then(() => G.pals.init()).catch(e => console.error(e)), 4000); if (ROY.want === 'practice') G.royale.begin('practice'); else if (!s.onboard) { s.onboard = 1; onboard(); } ROY.want = '';
+  } catch (e) { console.error(e); l.fail(`Could not load the campus: ${e instanceof Error ? e.message : e}`); }
+}
+function onboard() { const L = (a: 'use') => G.input.label(a), T = [`Click the world to look around. ${L('fwd' as 'use')} ${L('left' as 'use')} ${L('back' as 'use')} ${L('right' as 'use')} to walk, ${L('sprint' as 'use')} to run. ${L('jump' as 'use')} + ${L('flip' as 'use')} does a backflip, on wheels too.`, `Sprint and jump alongside a wall to run on it. ${L('jump' as 'use')} again kicks off it.`, `${L('use')} talks to students and sits down. ${L('ride' as 'use')} gets on anything with wheels.`, `${L('race' as 'use')} joins a scooter race. Hold ${L('sprint' as 'use')} and steer to drift.`, `${L('phone' as 'use')} opens your phone. ${L('map' as 'use')} opens the map.`, `${L('mic' as 'use')} turns on voice chat. Walk up to people to hear them. ${L('chat' as 'use')} writes to everyone.`, `${L('emote' as 'use')} waves, dances and worse. ${L('people' as 'use')} shows who is here and invites friends.`, `${L('hero' as 'use')} calls S.S. He flies. He lands. He does whatever you ask.`, `${L('pals' as 'use')} calls Husk, a very good dog, and Bob the Mongoose, a very important club president.`]; void T; [].forEach((t: string, i) => setTimeout(() => G.ui.toast(t, 'note', 'How to'), 1500 + i * 7000)); }
+
+// A tab in the background draws no frames. This keeps its player in the world for everyone else.
+setInterval(() => { if (G.playing && performance.now() - last > 1500) G.net.flush(readState()); }, 1000);
+addEventListener('beforeunload', () => { if (G.playing) void G.game.save(); }); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && G.playing) { G.net.flush(readState()); void G.game.save(); } });
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
+  const tick = () => new Promise(q => { const c = new MessageChannel(); c.port1.onmessage = () => q(0); c.port2.postMessage(0); });
+  Object.assign(window, { G, D: { post, THREE, perf, U, frame, async pump(ms = 1000) { const e = performance.now() + ms; let n = 0; while (performance.now() < e) { frame(performance.now()); n++; await tick(); } return { n, ...perf, ...G.world.stats() }; }, /** Deterministic stepping at a fixed rate, for tests. */ async step(sec: number, hz = 30) { const n = Math.round(sec * hz); for (let i = 0; i < n; i++) { last = performance.now() - 1000 / hz; frame(performance.now()); if (i % 4 === 0) await tick(); } return n; } } });
+}
+void boot();

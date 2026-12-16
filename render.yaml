@@ -1,0 +1,17 @@
+# One free web service that serves the game and runs multiplayer. In Render: New, Blueprint, pick the repository.
+services:
+  - type: web
+    name: uw-simulator
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MAX_PLAYERS
+        value: 60

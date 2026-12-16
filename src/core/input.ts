@@ -1,0 +1,33 @@
+/** Named actions over keyboard, mouse and gamepad, with rebinding. */
+export const ACTIONS = { fwd: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', sprint: 'Sprint', walk: 'Walk slowly', jump: 'Jump / ollie', flip: 'Backflip (with jump)', use: 'Interact', ride: 'Get on or off wheels', phone: 'Phone', map: 'Map', hero: 'Call S.S.', pals: 'Call Husk and Bob', chat: 'Text chat', mic: 'Talk / mute', emote: 'Emotes', people: 'Who is here', race: 'Join a race', sab: 'Use a prank (UW Royale)', sense: 'Husky Sense (UW Royale)', cam: 'Change camera', horn: 'Bell / wave', light: 'Flashlight', photo: 'Take photo', cancel: 'Back / pause' } as const;
+export type Action = keyof typeof ACTIONS;
+export const DEFAULT_KEYS: Record<Action, string> = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', walk: 'AltLeft', jump: 'Space', flip: 'KeyX', use: 'KeyE', ride: 'KeyF', phone: 'ArrowUp', map: 'KeyN', hero: 'KeyM', pals: 'KeyO', chat: 'KeyT', mic: 'KeyB', emote: 'KeyG', people: 'Tab', race: 'KeyJ', sab: 'KeyQ', sense: 'KeyR', cam: 'KeyV', horn: 'KeyH', light: 'KeyL', photo: 'KeyP', cancel: 'Escape' };
+const PAD: Partial<Record<Action, number>> = { jump: 0, flip: 5, cancel: 1, use: 2, ride: 3, phone: 12, map: 8, emote: 13, sprint: 10, cam: 11, horn: 14, light: 15, photo: 4 };
+export class Input {
+  down = new Set<string>(); private hit = new Set<Action>(); private padPrev: boolean[] = []; mx = 0; my = 0; wheel = 0; locked = false; keys: Record<Action, string>; pad = { x: 0, y: 0, rx: 0, ry: 0, lt: 0, rt: 0, on: false }; enabled = true; capture?: (code: string) => void; click = false; rmb = false; sens = 1; invert = false; touch = false;
+  constructor(public el: HTMLElement, keys: Partial<Record<Action, string>>) {
+    this.keys = { ...DEFAULT_KEYS, ...keys };
+    addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); const c = this.capture; this.capture = undefined; c(e.code); return; } const t = e.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') { if (e.code !== 'Escape') return; t.blur(); } if (!e.repeat) { this.down.add(e.code); for (const a in this.keys) if (this.keys[a as Action] === e.code) this.hit.add(a as Action); } if (['Space', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || (e.code === 'Tab' && this.enabled)) e.preventDefault(); });
+    addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear());
+    addEventListener('mousemove', e => { if (this.locked || this.rmb) { this.mx += e.movementX; this.my += e.movementY; } });
+    el.addEventListener('mousedown', e => { if (e.button === 2) this.rmb = true; if (e.button === 0) { if (this.locked) this.click = true; else if (this.enabled) this.lock(); } }); addEventListener('mouseup', e => { if (e.button === 2) this.rmb = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('wheel', e => { this.wheel += Math.sign(e.deltaY); }, { passive: true }); document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; });
+  }
+  lock() { if (!this.locked) try { const p = this.el.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { }); } catch { /* pointer lock unavailable: right-drag still looks around */ } }
+  unlock() { if (this.locked) document.exitPointerLock(); }
+  poll() {
+    const g = navigator.getGamepads?.().find(q => q && q.connected && q.mapping === 'standard'), dz = (v: number) => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; this.pad.on = !!g; if (!g) { Object.assign(this.pad, { x: 0, y: 0, rx: 0, ry: 0, lt: 0, rt: 0 }); return; }
+    Object.assign(this.pad, { x: dz(g.axes[0]), y: dz(g.axes[1]), rx: dz(g.axes[2]), ry: dz(g.axes[3]), lt: g.buttons[6].value, rt: g.buttons[7].value });
+    for (const a in PAD) { const i = PAD[a as Action]!; if (g.buttons[i]?.pressed && !this.padPrev[i]) this.hit.add(a as Action); } this.padPrev = g.buttons.map(b => b.pressed);
+  }
+  held(a: Action) { return this.enabled && (this.down.has(this.keys[a]) || (this.pad.on && PAD[a] !== undefined && !!this.padPrev[PAD[a]!])); }
+  /** Like held, but also while the game has taken control away, for scripted scenes. */
+  raw(a: Action) { return this.down.has(this.keys[a]) || (this.pad.on && PAD[a] !== undefined && !!this.padPrev[PAD[a]!]); }
+  pressed(a: Action) { return this.hit.has(a); }
+  consume(a: Action) { const r = this.hit.has(a); this.hit.delete(a); return r; }
+  press(a: Action) { this.hit.add(a); }
+  axis() { if (!this.enabled) return { x: 0, y: 0 }; const x = (this.down.has(this.keys.right) ? 1 : 0) - (this.down.has(this.keys.left) ? 1 : 0) + this.pad.x, y = (this.down.has(this.keys.fwd) ? 1 : 0) - (this.down.has(this.keys.back) ? 1 : 0) - this.pad.y, l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y }; }
+  look() { const o = { x: this.mx * .0023 * this.sens, y: this.my * .0023 * this.sens * (this.invert ? -1 : 1) }; this.mx = this.my = 0; if (this.enabled) { o.x += this.pad.rx * .045 * this.sens; o.y += this.pad.ry * .03 * this.sens * (this.invert ? -1 : 1); } return o; }
+  end() { this.hit.clear(); this.wheel = 0; this.click = false; }
+  label(a: Action) { const c = this.keys[a]; return this.pad.on ? ({ 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 8: 'View', 10: 'LS', 11: 'RS', 12: '↑', 13: '↓', 14: '←', 15: '→' } as Record<number, string>)[PAD[a] ?? -1] ?? '?' : c.replace(/^Key|^Digit/, '').replace('ArrowUp', '↑').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('AltLeft', 'Alt'); }
+}

@@ -1,0 +1,429 @@
+{
+ "Suzzallo Library": {
+  "s": "gothic",
+  "c": "#ba8d70",
+  "photo": 1
+ },
+ "Gerberding Hall": {
+  "s": "gothicstone",
+  "c": "#ada595",
+  "photo": 1
+ },
+ "Meany Hall": {
+  "s": "blank",
+  "c": "#c08159",
+  "photo": 1
+ },
+ "William H. Foege Genome Sciences Building": {
+  "s": "precast",
+  "c": "#b7b5ae",
+  "photo": 1
+ },
+ "University of Washington Medical Center - Montlake": {
+  "s": "ribbonc",
+  "c": "#cdb596",
+  "photo": 1
+ },
+ "Magnuson Health Sciences Center": {
+  "s": "ribbon",
+  "c": "#8a6654",
+  "photo": 1
+ },
+ "IMA Building": {
+  "s": "ribbonc",
+  "c": "#d3d5d2",
+  "photo": 1
+ },
+ "Clarence S. \"Hec\" Edmundson Pavilion": {
+  "s": "brickmod",
+  "c": "#9a7058",
+  "photo": 1
+ },
+ "Husky Union Building": {
+  "s": "gothic",
+  "c": "#a9806a",
+  "photo": 1
+ },
+ "William H. Gates Hall": {
+  "s": "brickglass",
+  "c": "#94695a",
+  "photo": 1
+ },
+ "Mary Gates Hall": {
+  "s": "gothic",
+  "c": "#9a7560",
+  "photo": 1
+ },
+ "McMahon Hall": {
+  "s": "concrete",
+  "c": "#a99d8c",
+  "photo": 1
+ },
+ "Brotman Baty Surgery Pavilion": {
+  "s": "panel",
+  "c": "#9aa0a2",
+  "photo": 0
+ },
+ "Aquatic & Fishery Sciences": {
+  "s": "precast",
+  "c": "#cbccc8",
+  "photo": 1
+ },
+ "Bagley Hall": {
+  "s": "gothic",
+  "c": "#9c7258",
+  "photo": 1
+ },
+ "Kane Hall": {
+  "s": "arcade",
+  "c": "#b98a68",
+  "photo": 1
+ },
+ "Odegaard Undergraduate Library": {
+  "s": "arcade",
+  "c": "#b5835f",
+  "photo": 1
+ },
+ "Life Sciences Building": {
+  "s": "fins",
+  "c": "#c3c8c9",
+  "photo": 1
+ },
+ "Allen Library": {
+  "s": "gothic",
+  "c": "#a07a63",
+  "photo": 1
+ },
+ "Hansee Hall": {
+  "s": "gothic",
+  "c": "#8f7563",
+  "photo": 1
+ },
+ "Paccar Hall": {
+  "s": "glass",
+  "c": "#a4593e",
+  "photo": 1
+ },
+ "Hans Rosling Center": {
+  "s": "fins",
+  "c": "#d5d9da",
+  "photo": 1
+ },
+ "Art Building": {
+  "s": "gothic",
+  "c": "#a98a70",
+  "photo": 1
+ },
+ "Bill & Melinda Gates Center": {
+  "s": "darkglass",
+  "c": "#7f4a33",
+  "photo": 1
+ },
+ "Electrical and Computer Engineering Building": {
+  "s": "brickmod",
+  "c": "#a55f45",
+  "photo": 1
+ },
+ "Paul G. Allen Center": {
+  "s": "brickmod",
+  "c": "#a66c48",
+  "photo": 1
+ },
+ "Burke Museum of Natural History and Culture": {
+  "s": "timber",
+  "c": "#cda878",
+  "photo": 1
+ },
+ "Lander Hall": {
+  "s": "panel",
+  "c": "#aeaba3",
+  "photo": 1
+ },
+ "Maple Hall": {
+  "s": "brickmod",
+  "c": "#8f5442",
+  "photo": 1
+ },
+ "Alder Hall": {
+  "s": "brickmod",
+  "c": "#6a625a",
+  "photo": 1
+ },
+ "Elm Hall": {
+  "s": "panel",
+  "c": "#66676a",
+  "photo": 1
+ },
+ "Poplar Hall": {
+  "s": "panel",
+  "c": "#57555c",
+  "photo": 1
+ },
+ "Terry Hall": {
+  "s": "brickmod",
+  "c": "#84503f",
+  "photo": 1
+ },
+ "Oak Hall": {
+  "s": "patch",
+  "c": "#46484b",
+  "photo": 1
+ },
+ "McCarty Hall": {
+  "s": "patch",
+  "c": "#4b494a",
+  "photo": 1
+ },
+ "Cedar West": {
+  "s": "panel",
+  "c": "#8f908e",
+  "photo": 1
+ },
+ "Cedar East": {
+  "s": "panel",
+  "c": "#8f908e",
+  "photo": 1
+ },
+ "Schmitz Hall": {
+  "s": "ribbonc",
+  "c": "#a59c8c",
+  "photo": 1
+ },
+ "Johnson Hall": {
+  "s": "gothic",
+  "c": "#a98566",
+  "photo": 1
+ },
+ "Gould Hall": {
+  "s": "ribbonc",
+  "c": "#a5a096",
+  "photo": 1
+ },
+ "Hutchinson Hall": {
+  "s": "gothic",
+  "c": "#8f786a",
+  "photo": 1
+ },
+ "Savery Hall": {
+  "s": "gothic",
+  "c": "#a17a62",
+  "photo": 1
+ },
+ "Smith Hall": {
+  "s": "gothic",
+  "c": "#94685a",
+  "photo": 1
+ },
+ "Gowen Hall": {
+  "s": "gothic",
+  "c": "#a17a62",
+  "photo": 1
+ },
+ "Raitt Hall": {
+  "s": "gothic",
+  "c": "#917a70",
+  "photo": 1
+ },
+ "Miller Hall": {
+  "s": "gothic",
+  "c": "#96654f",
+  "photo": 1
+ },
+ "Music Building": {
+  "s": "gothic",
+  "c": "#a27c69",
+  "photo": 1
+ },
+ "Communications Building": {
+  "s": "gothic",
+  "c": "#93604c",
+  "photo": 1
+ },
+ "Thomson Hall": {
+  "s": "gothic",
+  "c": "#9b7159",
+  "photo": 1
+ },
+ "Mechanical Engineering Building": {
+  "s": "arcade",
+  "c": "#9e6b50",
+  "photo": 1
+ },
+ "Ocean Sciences Building": {
+  "s": "precast",
+  "c": "#d9d4c3",
+  "photo": 1
+ },
+ "More Hall": {
+  "s": "ribbon",
+  "c": "#8f6552",
+  "photo": 1
+ },
+ "Social Work Speech and Hearing Sciences Building": {
+  "s": "brickmod",
+  "c": "#8f5d49",
+  "photo": 1
+ },
+ "Padelford Hall": {
+  "s": "ribbon",
+  "c": "#855a48",
+  "photo": 1
+ },
+ "Chemistry Building": {
+  "s": "gothic",
+  "c": "#9b6b54",
+  "photo": 1
+ },
+ "Physics / Astronomy Building": {
+  "s": "brickmod",
+  "c": "#b3846b",
+  "photo": 1
+ },
+ "Physics / Astronomy Tower": {
+  "s": "brickmod",
+  "c": "#ab7a63",
+  "photo": 1
+ },
+ "Physics/Astronomy Auditorium": {
+  "s": "blank",
+  "c": "#b3846b",
+  "photo": 1
+ },
+ "Loew Hall": {
+  "s": "arcade",
+  "c": "#8d7263",
+  "photo": 1
+ },
+ "Interdisciplinary Engineering Building": {
+  "s": "darkglass",
+  "c": "#6f6058",
+  "photo": 1
+ },
+ "Husky Health Center": {
+  "s": "gothic",
+  "c": "#9a7a5c",
+  "photo": 1
+ },
+ "Hitchcock Hall": {
+  "s": "ribbon",
+  "c": "#7d4a3d",
+  "photo": 1
+ },
+ "Health Sciences Education Building": {
+  "s": "darkglass",
+  "c": "#63696d",
+  "photo": 1
+ },
+ "Dempsey Hall": {
+  "s": "brickmod",
+  "c": "#b06a48",
+  "photo": 1
+ },
+ "Founders Hall": {
+  "s": "brickglass",
+  "c": "#9a6450",
+  "photo": 1
+ },
+ "Architecture Hall": {
+  "s": "brickold",
+  "c": "#a5875f",
+  "photo": 1
+ },
+ "Parrington Hall": {
+  "s": "brickold",
+  "c": "#9a4f3e",
+  "photo": 1
+ },
+ "Guthrie Hall": {
+  "s": "ribbon",
+  "c": "#7a5a4a",
+  "photo": 1
+ },
+ "Sieg Building": {
+  "s": "arcade",
+  "c": "#a89c8c",
+  "photo": 1
+ },
+ "University of Washington Tower": {
+  "s": "precast",
+  "c": "#cfc9bb",
+  "photo": 1
+ },
+ "Kincaid Hall": {
+  "s": "ribbon",
+  "c": "#98604c",
+  "photo": 1
+ },
+ "Marine Sciences Building": {
+  "s": "concrete",
+  "c": "#b3aa98",
+  "photo": 1
+ },
+ "Commodore-Duchess Apartments": {
+  "s": "brickold",
+  "c": "#ab8660",
+  "photo": 1
+ },
+ "University of Washington Club": {
+  "s": "glass",
+  "c": "#e4e2da",
+  "photo": 1
+ },
+ "Molecular Engineering and Sciences": {
+  "s": "precast",
+  "c": "#d0c6b4",
+  "photo": 1
+ },
+ "NanoES Building": {
+  "s": "precast",
+  "c": "#b5a897",
+  "photo": 1
+ },
+ "Condon Hall": {
+  "s": "concrete",
+  "c": "#a9a196",
+  "photo": 1
+ },
+ "Canoe House": {
+  "s": "industrial",
+  "c": "#75654f",
+  "photo": 1
+ },
+ "Guggenheim Hall": {
+  "s": "gothic",
+  "c": "#9d7157",
+  "photo": 1
+ },
+ "Anderson Hall": {
+  "s": "gothic",
+  "c": "#9b755d",
+  "photo": 1
+ },
+ "Roberts Hall": {
+  "s": "gothic",
+  "c": "#946850",
+  "photo": 1
+ },
+ "Benson Hall": {
+  "s": "brickmod",
+  "c": "#9b6a52",
+  "photo": 1
+ },
+ "George F. Russell Jr. Hall": {
+  "s": "glass",
+  "c": "#8f6a58",
+  "photo": 0
+ },
+ "Denny Hall": {
+  "s": "stone",
+  "c": "#d3c4a4",
+  "photo": 1,
+  "rc": "#54575c",
+  "f": 3
+ },
+ "#4099": {
+  "s": "darkglass",
+  "c": "#3a4046",
+  "photo": 1
+ }
+}

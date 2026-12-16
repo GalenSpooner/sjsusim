@@ -1,0 +1,8 @@
+node_modules
+dist
+/data
+/archive
+/reel
+/trailer
+.env
+.claude
