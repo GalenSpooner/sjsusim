@@ -143,7 +143,7 @@ export class Tumbling {
   }
   private async die(why = 'You died') {
     this.ph = 'dead'; this.gear.land(); G.player.mode = 'busy'; this.hud.hidden = this.tip.hidden = true; G.input.unlock(); this.over.textContent = why; this.over.hidden = false; this.shot(G.cam.position, G.player.p, G.cam.fov); G.game.scene = true;
-    const row = document.createElement('div'); row.className = 'ttnbtn'; let busy = false; const pick = (t: string, f: () => Promise<void>, c?: string) => { const b = btn(t, () => { if (busy) return; busy = true; void f(); }, c); row.append(b); return b; };
+    const row = document.createElement('div'); row.className = 'ttnbtn'; let busy = false; const pick = (t: string, f: () => Promise<void>, c?: string) => { const b = btn(t, () => { if (busy) return; busy = true; G.input.lock(); void f(); }, c); row.append(b); return b; };
     const first = pick('Try again', async () => { await G.ui.fade(true); this.over.hidden = true; await this.summon(); this.cam = null; G.game.scene = false; this.begin(3); await G.ui.fade(false); }); pick('Return to campus', () => this.leave(), 'btn alt'); this.over.append(row); first.focus();
   }
   /** Gives up the mission from the death screen or the pause menu. */

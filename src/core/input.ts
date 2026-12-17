@@ -11,10 +11,30 @@ export class Input {
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => { this.down.clear(); this.lmb = false; });
     addEventListener('mousemove', e => { if (this.locked || this.rmb) { this.mx += e.movementX; this.my += e.movementY; } });
     el.addEventListener('mousedown', e => { if (e.button === 2) this.rmb = true; if (e.button === 0) { if (this.locked) this.click = this.lmb = true; else if (this.enabled) this.lock(); } }); addEventListener('mouseup', e => { if (e.button === 2) this.rmb = false; if (e.button === 0) this.lmb = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
-    el.addEventListener('wheel', e => { this.wheel += Math.sign(e.deltaY); }, { passive: true }); document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; });
+    el.addEventListener('wheel', e => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
+    document.addEventListener('pointerlockerror', () => { this.asked = 0; });
+    document.addEventListener('pointerlockchange', () => {
+      const had = this.locked, own = this.own; this.locked = document.pointerLockElement === el; this.asked = 0; if (this.locked) { if (!this.wanted) this.release(); return; }
+      this.own = false; if (had && !own) this.lost?.();
+    });
+    // The browser only hands over the mouse around a click or a key press. These run after the button under the mouse has done its work.
+    for (const t of ['click', 'keydown'] as const) addEventListener(t, e => { if (!(e instanceof KeyboardEvent && e.code === 'Escape')) this.grab(); });
   }
-  lock() { if (!this.locked) try { const p = this.el.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { }); } catch { /* pointer lock unavailable: right-drag still looks around */ } }
-  unlock() { if (this.locked) document.exitPointerLock(); }
+  /** A window with its own buttons is open, so the mouse stays free until lock() is called. */
+  free = false; /** Whether the game is in a state where it may hold the mouse. Set by the game. */ gate: () => boolean = () => true; /** The player took the mouse back with Escape. Not called when the game let go of it, nor when a request failed. */ lost?: () => void;
+  /** When the request still waiting for an answer was made. */ private asked = 0; /** The game itself is letting go. */ private own = false; private tryT = 0;
+  get wanted() { return !this.free && this.gate(); }
+  private release() { this.own = true; document.exitPointerLock(); }
+  /** Asks for the mouse, one request at a time. */
+  private grab() {
+    const now = performance.now(), ua = (navigator as { userActivation?: { isActive: boolean } }).userActivation; if (this.locked || !this.wanted || (this.asked && now - this.asked < 1000) || (ua && !ua.isActive)) return; this.asked = now;
+    try { const p = this.el.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { this.asked = 0; }); } catch { this.asked = 0; /* pointer lock unavailable: right-drag still looks around */ }
+  }
+  /** Run once a frame: lets go when a window needs the mouse, and asks again if the last request was refused. */
+  sync(dt: number) { if (this.locked) { if (!this.wanted && !this.own) this.release(); this.tryT = .4; } else if ((this.tryT -= dt) <= 0) { this.tryT = .4; this.grab(); } }
+  /** The request waits until the current click is dealt with, so closing one window to open the next never takes the mouse in between. */
+  lock() { this.free = false; queueMicrotask(() => this.grab()); }
+  unlock() { this.free = true; if (this.locked && !this.own) this.release(); }
   poll() {
     const g = navigator.getGamepads?.().find(q => q && q.connected && q.mapping === 'standard'), dz = (v: number) => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; this.pad.on = !!g; if (!g) { Object.assign(this.pad, { x: 0, y: 0, rx: 0, ry: 0, lt: 0, rt: 0 }); return; }
     Object.assign(this.pad, { x: dz(g.axes[0]), y: dz(g.axes[1]), rx: dz(g.axes[2]), ry: dz(g.axes[3]), lt: g.buttons[6].value, rt: g.buttons[7].value });

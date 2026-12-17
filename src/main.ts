@@ -57,7 +57,7 @@ function frame(now: number) {
     titleT += dt; const a = titleT * .035 + 2.2, x = -161 + Math.sin(a) * 44, z = 464 + Math.cos(a) * 44; /* 44 m keeps the whole circle clear of buildings and trees */
     G.cam.position.set(x, w.T.at(-161, 464) + 19, z); G.cam.lookAt(-161, w.T.at(-161, 464) + 11, 464); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(-161, 60, 464), G.cam.position); G.ui?.update(dt);
   } else {
-    const I = G.input, ui = G.ui, P = G.player; I.poll(); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
+    const I = G.input, ui = G.ui, P = G.player; I.poll(); I.sync(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); }
     G.race.update(dt); G.royale.update(dt); G.titan.update(dt); G.mission.update(dt); skids.update(G.t);
     G.net.update(dt, readState); G.others.update(dt); G.mission.late(); P.person.stands(P.mode === 'foot' && P.ground && P.wr.k < .02 && !P.flip.on && !G.veh.cur && !G.ss.flying);
@@ -75,7 +75,7 @@ async function boot() {
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); const l = new Loading(root); l.fail('The graphics driver reset. Reload the page to carry on .'); });
     const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', quality);
     w.onChunk = (c, near) => { G.veh?.addChunk(c.key, c.data, near); G.crowd?.addSeats(c.key, c.data); }; w.onDrop = k => { G.veh?.dropChunk(k); G.crowd?.dropSeats(k); };
-    G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); last = performance.now(); r.setAnimationLoop(t => { adapt(t - last); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
+    G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); G.input.gate = () => G.playing && !G.ui.blocking && !G.ui.hidden && !G.chess?.on && document.hasFocus(); last = performance.now(); r.setAnimationLoop(t => { adapt(t - last); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
     await title(ui); G.snd.start(); applySettings(); await start();
   } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
 }
