@@ -5,7 +5,7 @@ import { why, type Info, type Want } from '../net/net';
 import type { UI } from './ui';
 import { btn, h, miles, paged } from './dom';
 
-export interface Line { who: string; t: string; me: boolean; at: number }
+export interface Line { who: string; t: string; me: boolean; at: number; /** A button behind the text. It stays while on() is true. */ act?: { t: string; go: () => void; on: () => boolean } }
 const svg = (d: string, w = 2) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const MIC = 'M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21', OFF = MIC + 'M4 4l16 16';
 const COL = ['#4b2e83', '#4b2e83', '#4b2e83', '#4b2e83', '#8a5a1c', '#4b2e83', '#8c3b6b'];
@@ -17,8 +17,9 @@ export class Social {
   lines: Line[] = []; log = h('div', 'log'); mic = h('button', 'micb'); id = h('div', 'cid sh'); private code = ''; private drawn = new Map<Line, HTMLElement>(); private micK = ''; private logT = 0; private refresh?: () => void;
   constructor(private ui: UI) { this.log.setAttribute('aria-live', 'polite'); this.log.setAttribute('role', 'log'); this.mic.onclick = () => void G.voice.key(); }
   /** One line of chat. No sender means it is news from the campus. */
-  say(m: Info | null, t: string) { this.lines.push({ who: m?.name ?? '', t, me: !!m && m.pid === G.net.pid, at: performance.now() }); if (this.lines.length > 60) this.lines.shift(); if (m && m.pid !== G.net.pid && this.ui.top !== 'chat') G.snd.ui('click'); this.draw(); this.refresh?.(); this.ui.redial('chat'); }
-  draw() { const open = this.ui.top === 'chat', now = performance.now(), L = G.set.chat || open ? this.lines.filter(l => open || now - l.at < 12000).slice(open ? -9 : -6) : []; this.log.classList.toggle('open', open); for (const [l, e] of this.drawn) if (!L.includes(l)) { e.remove(); this.drawn.delete(l); } for (const l of L) if (!this.drawn.has(l)) { const d = h('p', l.who ? l.me ? 'me' : '' : 'sys'); if (l.who) d.append(h('b', '', l.who)); d.append(l.t); this.drawn.set(l, d); const n = L[L.indexOf(l) + 1]; this.log.insertBefore(d, (n && this.drawn.get(n)) ?? null); } }
+  say(m: Info | null, t: string, act?: Line['act']) { this.lines.push({ who: m?.name ?? '', t, me: !!m && m.pid === G.net.pid, at: performance.now(), act }); if (this.lines.length > 60) this.lines.shift(); if (m && m.pid !== G.net.pid && this.ui.top !== 'chat') G.snd.ui('click'); this.draw(); this.refresh?.(); this.ui.redial('chat'); }
+  /** Adds missing lines from the newest up, so the line below is always in place already. Only a line that just came in slides. */
+  draw() { const open = this.ui.top === 'chat', now = performance.now(), L = G.set.chat || open ? this.lines.filter(l => open || now - l.at < (l.act?.on() ? 45000 : 12000)).slice(open ? -9 : -6) : []; this.log.classList.toggle('open', open); for (const [l, e] of this.drawn) if (!L.includes(l)) { e.remove(); this.drawn.delete(l); } for (const l of [...L].reverse()) if (!this.drawn.has(l)) { const d = h('p', l.who ? l.me ? 'me' : '' : 'sys'); if (l.who) d.append(h('b', '', l.who)); d.append(l.t); if (l.act) { const a = l.act, b = btn(a.t, () => a.go(), 'join'); b.tabIndex = open ? 0 : -1; d.append(b); } if (now - l.at > 400) d.classList.add('old'); this.drawn.set(l, d); const n = L[L.indexOf(l) + 1]; this.log.insertBefore(d, (n && this.drawn.get(n)) ?? null); } for (const [l, e] of this.drawn) if (l.act && !l.act.on()) e.querySelector('.join')?.remove(); }
   /** The seat, the member list or the line to the server changed. */
   changed() { const n = G.net; if (n.on && n.code !== this.code) { this.code = n.code; this.lines.length = 0; this.draw(); if (G.playing) this.ui.banner(`Campus ${n.code}`, this.here()); } else if (!n.on) this.code = ''; this.head(); this.refresh?.(); this.ui.redial('people'); }
   here() { const n = [...G.net.members.values()].filter(m => m.on).length; return n < 2 ? '' : `${n} people here`; }

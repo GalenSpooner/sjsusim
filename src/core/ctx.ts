@@ -12,6 +12,7 @@ import type { SS } from '../hero/ss';
 import type { Mog } from '../mog/mog';
 import type { Chess } from '../chess/chess';
 import type { Pals } from '../pals/pals';
+import type { Geese } from '../npc/geese';
 import type { Sound } from '../audio/sound';
 import type { Net } from '../net/net';
 import type { Others } from '../net/others';
@@ -21,9 +22,10 @@ import type { UWRoyale } from '../game/royale';
 import type { Tumbling } from '../titan/tumbling';
 import type { Undead } from '../undead/undead';
 import type { Duels } from '../net/duel';
+import type { SideMissions } from '../mission/missions';
 import type { Rags } from '../ragdoll/ragdoll';
 import type { SaveState, Settings } from './state';
-export interface Ctx { scene: THREE.Scene; cam: THREE.PerspectiveCamera; r: THREE.WebGLRenderer; R: typeof RAPIER; phys: RAPIER.World; world: World; input: Input; player: Player; veh: Vehicles; crowd: Crowd; ui: UI; game: Game; ss: SS; mog: Mog; chess: Chess; pals: Pals; snd: Sound; net: Net; others: Others; voice: Voice; race: Races; royale: UWRoyale; titan: Tumbling; undead: Undead; rag: Rags; duel: Duels; s: SaveState; set: Settings; t: number; paused: boolean; playing: boolean }
+export interface Ctx { scene: THREE.Scene; cam: THREE.PerspectiveCamera; r: THREE.WebGLRenderer; R: typeof RAPIER; phys: RAPIER.World; world: World; input: Input; player: Player; veh: Vehicles; crowd: Crowd; ui: UI; game: Game; ss: SS; mog: Mog; chess: Chess; pals: Pals; geese: Geese; snd: Sound; net: Net; others: Others; voice: Voice; race: Races; royale: UWRoyale; titan: Tumbling; undead: Undead; rag: Rags; duel: Duels; mission: SideMissions; s: SaveState; set: Settings; t: number; paused: boolean; playing: boolean }
 export const G = {} as Ctx;
 type Ev = { hour: { hour: number }; photo: { targets: string[] }; ride: { kind: string } };
 const H: { [K in keyof Ev]?: ((e: Ev[K]) => void)[] } = {};

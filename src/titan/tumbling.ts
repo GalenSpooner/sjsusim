@@ -6,8 +6,8 @@ import { Person, type Look } from '../npc/chars';
 import { DogBody } from '../pals/dog';
 import { BobBody } from '../pals/bob';
 import { makeBus } from '../game/royale';
-import { inside } from '../world/bounds';
 import type { Prompt } from '../game/game';
+import { btn } from '../ui/dom';
 import { Gear, type Field, type Anchor } from './odm';
 import { Colossus, gap, pushOut, rayCapsule } from './colossi';
 
@@ -45,6 +45,7 @@ export class Tumbling {
     const [x, z] = G.game.stand(-132, 92); this.spot = { x, y: G.world.T.at(x, z), z };
     const p = await Person.make({ ...ZOKE }); p.root.position.set(x, this.spot.y, z); p.root.visible = false; p.play('Jog_Fwd_Loop'); G.scene.add(p.root); this.zoke = p;
   }
+  marks(): [number, number][] { return this.zoke && !G.royale.on && this.ph === 'idle' ? [[this.spot.x, this.spot.z]] : []; }
   get on() { return this.ph !== 'idle'; }
   /** Out at sea or between places: no autosave and no edge-of-campus warning. */
   get air() { return this.ph === 'cut' || this.ph === 'fight' || this.ph === 'dead'; }
@@ -70,8 +71,8 @@ export class Tumbling {
   private async talk() {
     if (this.on || !this.zoke) return; this.ph = 'talk'; const z = this.zoke, P = G.player; G.game.scene = true;
     P.face(z.root.position.x, z.root.position.z); z.root.rotation.y = Math.atan2(P.p.x - z.root.position.x, P.p.z - z.root.position.z); z.play('Idle_Talking_Loop');
-    const again = !!G.s.stats.zoke, first = this.owned ? ['them|Round two? My brother never learns. He skips that too.'] : again ? ['them|You again! You look less dead. Ready?'] : ['them|Excuse me. Do you have a minute? Or a sword?', 'them|I’m Zoke. Zoke Jogger. I jog.', 'them|My half brother, Oron Jogger, has threatened to start... The Tumbling.'];
-    const c = await G.ui.dialogue(first, 'Zoke Jogger', ['What’s The Tumbling?', 'I have class']);
+    const again = !!G.s.stats.zoke, first = this.owned ? ['them|They’re back. Ready?'] : again ? ['them|Ready to go again?'] : ['them|I’m Zoke Jogger. My half brother Oron is about to start the Tumbling.', 'them|I need someone to help stop him.'];
+    const c = await G.ui.dialogue(first, 'Zoke Jogger', ['I’ll help', 'Not now']);
     if (c !== 0) { G.game.scene = false; this.ph = 'idle'; z.play('Jog_Fwd_Loop'); return; }
     G.s.stats.zoke = 1; await this.intro();
   }
@@ -79,10 +80,10 @@ export class Tumbling {
   private async intro() {
     this.ph = 'cut'; this.curtain(true); const z = this.zoke!, P = G.player, zp = z.root.position;
     const side = new V(zp.z - P.p.z, 0, P.p.x - zp.x).normalize(), mid = zp.clone().add(P.p).multiplyScalar(.5).setY(zp.y + 1.35), two = mid.clone().addScaledVector(side, 3.4).add(new V(0, .25, 0));
-    this.shot(two, mid, 45); await this.line('You', 'So what exactly is The Tum—', 1.5);
+    this.shot(two, mid, 45); await this.line('You', 'What is the Tumbling?', 1.4);
     G.snd.rage('roar'); this.shake = .6; z.play('Idle_No_Loop'); P.emote('Hit_Chest', 1.2);
     await this.run(1.8, k => { this.red = k; this.cam!.t.copy(mid).add(new V(0, k * 1.2, 0)); this.cam!.p.copy(two).addScaledVector(side, k * 4).add(new V(0, -k * .5, 0)); });
-    await this.line('Zoke', 'Oh no. He started it early. He NEVER starts anything early.', 3);
+    await this.line('Zoke', 'It has already started.', 1.8);
     // out on the sound
     await G.ui.fade(true); await this.summon(); P.mode = 'busy'; const home = P.p.clone(); G.player.carry(SEA_X + 250, this.sea + 40, SEA_Z); P.person.root.visible = false;
     for (const f of this.foes) f.p.y = this.sea - TALL; this.shot(new V(SEA_X + 330, this.sea + 30, 60), new V(SEA_X - 100, this.sea + 70, 0), 60); await G.ui.fade(false);
@@ -92,15 +93,15 @@ export class Tumbling {
     await this.run(1.8, () => undefined); this.foes[2].g.go('look', .6);
     // back on the Quad
     await G.ui.fade(true); P.mode = 'foot'; P.teleport(home.x, home.y, home.z); P.person.root.visible = true; this.shot(two, mid, 45); await G.ui.wait(() => G.world.ready(home.x, home.z), 8000); await G.ui.fade(false);
-    z.play('Interact'); await this.line('Zoke', 'Take my spare ODM gear. It only smells a little.', 2.6);
-    this.gear.show(true); G.snd.ui('mission'); P.emote('Yes', 1.4); await this.line('Zoke', 'Defend UW! I would help, but it’s leg day.', 3);
+    z.play('Interact'); await this.line('Zoke', 'Take my spare ODM gear.', 1.8);
+    this.gear.show(true); G.snd.ui('mission'); P.emote('Yes', 1.4); await this.line('Zoke', 'Stop them before they reach campus.', 2);
     await this.ride();
   }
 
   private get sea() { return SEA; }
   private async summon() {
     if (!this.foes.length) for (let i = 0; i < N; i++) this.foes.push(await Colossus.make(i, TALL));
-    this.foes.forEach((f, i) => { f.place(SEA_X - 140 - [60, 20, 0, 30, 70, 10, 50, 25, 40][i] * 2.2, this.sea - TALL * .28, SEA_Z + (i - 4) * 78, Math.PI / 2); f.update(0, 0); });
+    this.foes.forEach((f, i) => { f.place(SEA_X - 140 - [60, 20, 0, 30, 70, 10, 50, 25, 40][i] * 2.2, this.sea - TALL * .28, SEA_Z + (i - 4) * 78, Math.PI / 2); f.wind = 0; f.update(0, 0); });
     await G.r.compileAsync(G.scene, G.cam).catch(() => undefined);
   }
 
@@ -109,9 +110,13 @@ export class Tumbling {
     const P = G.player; await G.ui.fade(true); if (!this.bus) { this.bus = makeBus(); G.scene.add(this.bus); } const b = this.bus; b.visible = true; b.rotation.y = -Math.PI / 2;
     const from = new V(SEA_X + 620, this.sea + 110, SEA_Z + 30), to = new V(SEA_X + 200, this.sea + 100, SEA_Z + 30); P.mode = 'busy'; this.gear.show(false); P.person.root.visible = false; P.carry(from.x, from.y, from.z); b.position.copy(from);
     this.shot(from.clone().add(new V(-26, 8, 30)), from, 55); await G.ui.fade(false);
-    await this.line('Zoke', '(on the phone) I booked you a bus. It flies. Don’t ask.', 3.4, k => { b.position.lerpVectors(from, to, k * .6); this.cam!.p.copy(b.position).add(new V(-30 + k * 20, 6, 34)); this.cam!.t.copy(b.position).add(new V(0, 6, 0)); });
+    await this.line('Zoke', 'The bus will drop you over the water.', 3, k => { b.position.lerpVectors(from, to, k * .6); this.cam!.p.copy(b.position).add(new V(-30 + k * 20, 6, 34)); this.cam!.t.copy(b.position).add(new V(0, 6, 0)); });
     await this.run(2.4, k => { b.position.lerpVectors(from, to, .6 + k * .4); this.cam!.p.copy(b.position).add(new V(22, 12, 14)); this.cam!.t.set(SEA_X - 100, this.sea + 60, SEA_Z); });
-    this.curtain(false); this.ph = 'fight'; this.hp = 3; this.step = 0; this.stepT = 0; this.safe = 0;
+    this.curtain(false); this.begin(0);
+  }
+  /** Drops the player off the bus and starts the fight. step: how much of the tutorial is done. */
+  private begin(step: number) {
+    const P = G.player, b = this.bus!, to = new V(SEA_X + 200, this.sea + 100, SEA_Z + 30); b.visible = true; b.rotation.y = -Math.PI / 2; b.position.copy(to); this.ph = 'fight'; this.hp = 3; this.step = step; this.stepT = 0; this.safe = 2;
     P.person.root.visible = true; this.gear.show(true); this.gear.refill(); P.carry(to.x - 8, to.y - 8, to.z); P.yaw = -Math.PI / 2; this.gear.takeoff(new V(-22, 6, 0)); P.cy = Math.PI / 2; P.cp = .12;
     this.hud.hidden = false; this.obj.textContent = 'Save UW from the Tumbling'; G.snd.roy('wind'); G.input.lock(); for (const f of this.foes) f.wantMark = true;
   }
@@ -128,7 +133,7 @@ export class Tumbling {
     move: (d, v) => {
       const P = G.player, p = P.p.clone().add(d); for (const f of this.foes) if (!f.dead) for (const c of f.caps) pushOut(p, v, c, .6);
       p.x = clamp(p.x, SEA_X - 520, SEA_X + 460); p.z = clamp(p.z, SEA_Z - 420, SEA_Z + 420); if (p.y > this.sea + 330) { p.y = this.sea + 330; v.y = Math.min(0, v.y); }
-      if (p.y < this.sea + .5) { p.y = this.sea + .6; v.set(v.x * .4, 34, v.z * .4); this.gear.gas = Math.max(this.gear.gas, 45); G.snd.hero('boom'); if (this.step >= 3) this.hurt(); }
+      if (p.y < this.sea + .5) { p.y = this.sea + .6; v.set(v.x * .4, 34, v.z * .4); this.gear.gas = Math.max(this.gear.gas, 45); G.snd.hero('boom'); }
       P.carry(p.x, p.y, p.z); return false;
     },
   };
@@ -138,8 +143,11 @@ export class Tumbling {
   }
   private async die(why = 'You died') {
     this.ph = 'dead'; this.gear.land(); G.player.mode = 'busy'; this.hud.hidden = this.tip.hidden = true; G.input.unlock(); this.over.textContent = why; this.over.hidden = false; this.shot(G.cam.position, G.player.p, G.cam.fov); G.game.scene = true;
-    await this.run(3.2); await this.home(); this.over.hidden = true;
+    const row = document.createElement('div'); row.className = 'ttnbtn'; let busy = false; const pick = (t: string, f: () => Promise<void>, c?: string) => { const b = btn(t, () => { if (busy) return; busy = true; void f(); }, c); row.append(b); return b; };
+    const first = pick('Try again', async () => { await G.ui.fade(true); this.over.hidden = true; await this.summon(); this.cam = null; G.game.scene = false; this.begin(3); await G.ui.fade(false); }); pick('Return to campus', () => this.leave(), 'btn alt'); this.over.append(row); first.focus();
   }
+  /** Gives up the mission from the death screen or the pause menu. */
+  async leave() { if (this.ph !== 'fight' && this.ph !== 'dead') return; this.ph = 'dead'; this.gear.land(); G.player.mode = 'busy'; await G.ui.fade(true); this.over.hidden = true; await this.home(); G.input.lock(); }
   /** Ends the mission and puts the player back on the Quad. */
   private async home() {
     await G.ui.fade(true); this.foes.forEach(f => { f.hide(); f.wantMark = false; }); if (this.bus) this.bus.visible = false; for (const o of this.extras) o.removeFromParent(); this.extras = [];
@@ -157,16 +165,17 @@ export class Tumbling {
     this.tip.hidden = this.step === 3 && this.stepT > 9; this.tip.textContent = TIPS[this.step];
     const left = this.foes.filter(f => !f.dead), walking = this.step >= 3;
     for (const f of this.foes) {
-      if (!f.dead) { f.p.x += (walking ? 2.6 : 1.2) * dt; if (f.p.x > LOSE) { void this.die('The Tumbling reached UW. You died.'); return; } }
-      f.update(dt, walking ? 2.6 : 1.2); if (f.dead) continue;
+      if (!f.dead) { f.p.x += (walking ? 1.8 : 1) * dt; if (f.p.x > LOSE) { void this.die('The giants reached UW'); return; } }
+      f.update(dt, walking ? 1.8 : 1); if (f.dead) continue;
       // the kill: a swing near the nape, with a small pull toward it
       const d = chest.distanceTo(f.nape);
       if (g.swing > 0 && d < 30) { if (d < 14) { this.slay(f); continue; } g.v.lerp(f.nape.clone().sub(chest).normalize().multiplyScalar(48), damp(7, dt)); }
       // swatting at whatever buzzes past their hands and face
       f.cool -= dt; const near = Math.min(...f.caps.slice(2, 7).map(c => gap(p, c)));
-      if (walking && f.wind <= 0 && f.cool <= 0 && near < 26) { f.wind = 1.1; f.g.go('raise', .8); G.snd.rage('growl'); }
-      else if (f.wind > 0 && (f.wind -= dt) <= 0) { f.g.go('smash', .18); f.cool = 6; G.snd.rage('swing'); void this.run(.25).then(() => { if (this.ph === 'fight' && !f.dead && Math.min(...f.caps.slice(2, 7).map(c => gap(p, c))) < 18) { g.v.add(p.clone().sub(f.nape).setY(0).normalize().multiplyScalar(30)); this.hurt(); } }); void this.run(1.6).then(() => { if (!f.dead) f.g.go('look', .7); }); }
+      if (walking && f.wind <= 0 && f.cool <= 0 && near < 18) { f.wind = 1.1; f.g.go('raise', .8); G.snd.rage('growl'); }
+      else if (f.wind > 0 && (f.wind -= dt) <= 0) { f.g.go('smash', .18); f.cool = 6; G.snd.rage('swing'); void this.run(.25).then(() => { if (this.ph === 'fight' && !f.dead && Math.min(...f.caps.slice(2, 7).map(c => gap(p, c))) < 8) { g.v.add(p.clone().sub(f.nape).setY(0).normalize().multiplyScalar(30)); this.hurt(); } }); void this.run(1.6).then(() => { if (!f.dead) f.g.go('look', .7); }); }
     }
+    if (g.blades < 1) g.reloadNow(); const danger = left.some(f => f.wind > 0 && p.distanceTo(f.nape) < 60); this.tip.classList.toggle('hot', danger); if (danger) { this.tip.hidden = false; this.tip.textContent = 'Swat coming. Get away from the hands'; }
     this.stat.textContent = `Giants ${left.length}  ·  ${'♥'.repeat(Math.max(0, this.hp))}  ·  Blades ${g.blades}${g.blades ? '' : ` (${I.label('sense')})`}`; (this.gas.firstChild as HTMLElement).style.width = `${g.gas}%`;
     if (!this.foes.some(f => !f.dead) && this.ph === 'fight') void this.finale();
   }
@@ -183,27 +192,27 @@ export class Tumbling {
     await G.r.compileAsync(G.scene, G.cam).catch(() => undefined);
     const tick = (dt: number) => { oron.update(dt * .55); wearBand(oron, ob, K); if (dog.root.visible) dog.update(dt); };
     this.shot(at(60, 40, 160), at(-300, 40, 0), 50); await G.ui.fade(false);
-    await this.line('Zoke', 'That’s him. That’s Oron. Look at that form. Disgusting.', 3.6, (k, dt) => { oron.root.position.x = SEA_X - 520 + k * 130; tick(dt); });
-    await this.line('Oron', 'BROTHER! I DID NOT STRETCH!', 3, (k, dt) => { oron.root.position.x = SEA_X - 390 + k * 110; tick(dt); this.shake = .25; });
+    await this.line('Zoke', 'That’s Oron.', 2.4, (k, dt) => { oron.root.position.x = SEA_X - 520 + k * 130; tick(dt); });
+    await this.line('Oron', 'Brother!', 2.2, (k, dt) => { oron.root.position.x = SEA_X - 390 + k * 110; tick(dt); this.shake = .25; });
     const ox = -280, stop = (dt: number) => { tick(dt); };
     // the team arrives
     hero.visible = true; hero.go('fly', .1); const h0 = at(60, 90, 90), h1 = at(ox + 60, 78, 16); this.shot(at(ox + 260, 80, 150), at(ox, 60, 0), 55);
-    await this.line('S.S.', 'Heard somebody was jogging without a permit.', 2.6, (k, dt) => { hero.root.position.lerpVectors(h0, h1, k * k * (3 - 2 * k)); hero.root.rotation.set(0, -Math.PI / 2 - .2, 0); hero.update(dt); this.cam!.t.lerpVectors(hero.root.position, at(ox, 65, 0), k); stop(dt); });
+    await this.line('S.S.', 'I’ve got this one.', 2.4, (k, dt) => { hero.root.position.lerpVectors(h0, h1, k * k * (3 - 2 * k)); hero.root.rotation.set(0, -Math.PI / 2 - .2, 0); hero.update(dt); this.cam!.t.lerpVectors(hero.root.position, at(ox, 65, 0), k); stop(dt); });
     dog.root.visible = true; dog.root.scale.setScalar(1); dog.root.position.copy(at(ox + 55, -2, -28)); dog.root.rotation.set(0, -Math.PI / 2 + .4, 0); this.shot(at(ox + 120, 26, 10), at(ox + 30, 22, -14), 55);
-    await this.line('Husk', 'WOOF. (Husk has grown. Nobody knows why.)', 2.6, (k, dt) => { dog.root.scale.setScalar(1 + 34 * k * k); dog.speed = 0; dog.wag = 1; dog.jaw = k < .6 ? 1 : .3; stop(dt); hero.update(dt); });
+    await this.line('Husk', 'Woof!', 2.4, (k, dt) => { dog.root.scale.setScalar(1 + 34 * k * k); dog.speed = 0; dog.wag = 1; dog.jaw = k < .6 ? 1 : .3; stop(dt); hero.update(dt); });
     const bp = bob.person.root; bob.visible = true; for (const c of bob.clasps) c.visible = false; bp.position.copy(at(ox + 50, -4, 30)); bp.rotation.y = -Math.PI / 2 - .3; bob.person.play('Dance_Loop');
     const grow = (k: number, dt: number) => { bp.scale.setScalar(k); bob.capeMesh.scale.setScalar(k); bob.person.update(dt); bob.capeMesh.position.copy(bp.position); };
     this.shot(at(ox + 125, 32, 5), at(ox + 30, 30, 18), 55);
-    await this.line('Bob', 'Mongoose time, baby!', 2.6, (k, dt) => { grow(1 + 34 * k, dt); stop(dt); hero.update(dt); dog.update(0); });
+    await this.line('Bob', 'Mongoose time!', 2.2, (k, dt) => { grow(1 + 34 * k, dt); stop(dt); hero.update(dt); dog.update(0); });
     // the takedown
     this.shot(at(ox + 150, 55, 95), at(ox, 40, 0), 52); const d0 = dog.root.position.clone(), b0 = bp.position.clone(); dog.speed = 6; bob.person.play('Sprint_Loop');
     await this.run(1.5, (k, dt) => { dog.root.position.lerpVectors(d0, at(ox + 12, -2, -10), k); bp.position.lerpVectors(b0, at(ox + 12, -4, 14), k); grow(35, dt); hero.root.position.lerpVectors(h1, at(ox + 130, 100, 0), k); hero.update(dt); stop(dt); });
     bob.person.play('Punch_Jab'); hero.go('fly', .1); const h2 = hero.root.position.clone(), head = at(ox + 6, 72, 0); G.snd.hero('launch');
     await this.run(.7, (k, dt) => { hero.root.position.lerpVectors(h2, head, k * k * k); hero.root.rotation.set(0, -Math.PI / 2, 0); hero.update(dt); grow(35, dt); stop(dt); });
     G.snd.hero('boom'); G.snd.rage('crack'); this.shake = 1.4; G.ss.fx.impact(head.x, head.y, head.z); oron.play('Hit_Knockback', .05);
-    await this.line('Oron', 'MY FORM!!', 2.4, (k, dt) => { oron.root.rotation.order = 'YXZ'; oron.root.rotation.x = -k * k * 1.45; oron.root.position.y = S - 12 - Math.max(0, k - .7) * 30; tick(dt); ob.visible = k < .3; grow(35, dt); hero.root.position.y += dt * 8; hero.update(dt); G.ss.fx.update(dt); });
+    await this.line('Oron', 'No!', 2.4, (k, dt) => { oron.root.rotation.order = 'YXZ'; oron.root.rotation.x = -k * k * 1.45; oron.root.position.y = S - 12 - Math.max(0, k - .7) * 30; tick(dt); ob.visible = k < .3; grow(35, dt); hero.root.position.y += dt * 8; hero.update(dt); G.ss.fx.update(dt); });
     G.snd.hero('boom'); this.shake = 1.2; bob.person.play('Dance_Loop');
-    await this.line('', 'Oron Jogger was out-jogged.', 3, (_k, dt) => { oron.root.position.y -= 14 * dt; tick(dt); grow(35, dt); hero.update(dt); dog.wag = 1; dog.update(dt); G.ss.fx.update(dt); });
+    await this.run(3, (_k, dt) => { oron.root.position.y -= 14 * dt; tick(dt); grow(35, dt); hero.update(dt); dog.wag = 1; dog.update(dt); G.ss.fx.update(dt); });
     G.s.stats.odm = 1; hero.visible = false; G.snd.ui('mission');
     await this.home(); this.ph = 'idle'; void G.game.save(); G.ui.banner('UW is safe', 'ODM gear is yours. Z puts it on.');
   }
@@ -226,7 +235,7 @@ export class Tumbling {
     if (!g.worn) return; if (g.blades < 1) g.blades = 8;
     // E still talks and opens things when there is something in reach
     const busy = !g.flying && G.game.prompts.some(q => q.key !== 'ride'); if (busy) I.down.delete(I.keys.use);
-    g.update(dt, this.campus); if (!g.flying) g.gas = Math.min(100, g.gas + 30 * dt); if (g.flying && inside(P.p.x, P.p.z) < -4) g.land();
+    g.update(dt, this.campus); if (!g.flying) g.gas = Math.min(100, g.gas + 30 * dt); if (g.flying && G.world.outside(P.p.x, P.p.z)) g.land();
   }
   private z = false; private was = false;
 

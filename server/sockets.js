@@ -1,11 +1,13 @@
 // What a browser may ask for, how often, and what happens then.
-import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanState, cleanToken, isObj } from './validate.js';
+import { ACTS } from './pals.js';
+import { cleanBeam, cleanMission } from './mission.js';
+import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
 export function registerSockets(io, lobby, cfg) {
   const perIp = new Map();
   io.use((s, next) => { const f = cfg.trustProxy && s.handshake.headers['x-forwarded-for'], ip = (typeof f === 'string' && f.split(',').at(-1 * (cfg.trustProxy === true ? 1 : cfg.trustProxy))?.trim()) || s.handshake.address, n = perIp.get(ip) ?? 0; if (n >= cfg.maxPerIp) return next(new Error('busy')); perIp.set(ip, n + 1); s.data.ip = ip; next(); });
   io.on('connection', s => {
-    const B = { join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), chat: new Bucket(.7, 5), look: new Bucket(.3, 4), rtc: new Bucket(60, 240), vr: new Bucket(26, 60), race: new Bucket(1, 5), roy: new Bucket(5, 16), duel: new Bucket(8, 24) };
+    const B = { join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), look: new Bucket(.3, 4), rtc: new Bucket(60, 240), vr: new Bucket(26, 60), race: new Bucket(1, 5), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24) };
     /** Wraps a handler: rate limit, no exceptions out, and an answer when the browser asked for one. */
     const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); try { const r = fn(a[0]); ack?.(r ?? { ok: true }); } catch (e) { console.error(ev, e); ack?.({ ok: false, err: 'server' }); } });
     const me = () => s.data.member, here = () => s.data.campus;
@@ -21,6 +23,8 @@ export function registerSockets(io, lobby, cfg) {
     });
     on('leave', 'join', () => { lobby.dequeue(s); lobby.leave(s); });
     on('m', 'move', b => { const m = me(), q = cleanState(b); if (!m || !q) return; if (!m.state || q.readFloatLE(0) !== m.state.readFloatLE(0) || q.readFloatLE(8) !== m.state.readFloatLE(8)) m.activeAt = Date.now(); m.state = q; m.fresh = true; });
+    // Ragdolls, slips and cutscenes: the full pose goes to people close enough to see it, and is dropped when their line is busy.
+    on('pz', 'pose', b => { const m = me(), q = cleanPose(b, Date.now()); if (!m || !q) return; const x = q.readFloatLE(8), z = q.readFloatLE(16); for (const o of here().members.values()) if (o !== m && o.socket && o.state && Math.hypot(o.state.readFloatLE(0) - x, o.state.readFloatLE(8) - z) < 150) o.socket.volatile.emit('pz', { from: m.pid, b: q }); });
     on('chat', 'chat', d => { const m = me(), t = cleanChat(d?.t); if (!m || !t) return; m.activeAt = Date.now(); here().emit('chat', { pid: m.pid, t }); });
     on('race', 'race', d => { const m = me(); if (!m) return; const c = here(); if (d?.op === 'join' ? c.race.join(m.pid, Date.now()) : d?.op === 'quit' && c.race.leave(m.pid)) c.sendRace(); });
     // UW Royale. The server keeps the score: solved stones, what each player holds, and the vault code.
@@ -34,6 +38,18 @@ export function registerSockets(io, lobby, cfg) {
     });
     // Challenges: chess and mog battles between two players. The server passes the messages on and keeps track of who is playing.
     on('duel', 'duel', d => { const m = me(), c = here(); if (!m || !c || !isObj(d)) return { ok: false }; return c.duels.handle(m, d); });
+    // Bob and Husk: who they are with, small things anyone beside them can ask for, and where they are.
+    on('pal', 'pal', d => {
+      const m = me(), c = here(); if (!m || !c || !isObj(d)) return { ok: false }; const now = Date.now(), st = m.state;
+      if (d.op === 'take') { if (!st || !c.pals.take(m.pid, st.readFloatLE(0), st.readFloatLE(8), now)) return { ok: false }; c.sendPals(); return { ok: true }; }
+      if (d.op === 'drop') { if (c.pals.drop(m.pid, now)) c.sendPals(); return { ok: true }; }
+      if (d.op === 'act' && ACTS.includes(d.a) && c.pals.lead !== null) { c.emit('pala', { from: m.pid, a: d.a }); return { ok: true }; }
+      return { ok: false };
+    });
+    // Side missions. Positions come from the movement updates, so a browser cannot claim to stand somewhere else.
+    on('mis', 'mis', d => { const m = me(), c = here(); if (!m || !c || c.roy || !isObj(d)) return { ok: false }; const st = m.state, q = cleanMission(d); m.activeAt = Date.now(); const ok = c.mis.op(m.pid, m.name, q, st ? [st.readFloatLE(0), st.readFloatLE(4), st.readFloatLE(8)] : null, Date.now()); if (ok) c.sendMis(); return { ok }; });
+    on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && c.mis.has(m.pid) === 'rainier') s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
+    on('palp', 'palp', d => { const m = me(), c = here(); if (m && c?.pals.put(m.pid, d)) s.to(c.code).volatile.emit('palp', d); });
     on('look', 'look', d => { const m = me(); if (!m) return; m.look = cleanLook(d?.look); here().emit('look', { pid: m.pid, look: m.look }, s); });
     // Voice: the server only passes on what two browsers on the same campus need to find each other.
     on('rtc', 'rtc', d => { const m = me(), q = m && typeof d?.to === 'string' && here().members.get(d.to); if (q?.socket && isObj(d.d)) q.socket.emit('rtc', { from: m.pid, d: d.d }); });

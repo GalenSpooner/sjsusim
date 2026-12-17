@@ -248,7 +248,7 @@ export class UWRoyale {
   private touch(id: string) {
     const P = this.plan!, n = this.me?.step ?? 0, i = P.stones.findIndex(s => s.id === id);
     if (i >= 0 && i < n) { G.ui.toast(`${P.stones[i].color.n}: ${P.stones[i].digit}`); return; }
-    if (i !== n) { G.snd.roy('buzz'); G.ui.toast(n >= 3 ? 'The stones are done with you. Go find the vault.' : 'Wrong stone'); return; }
+    if (i !== n) { G.snd.roy('buzz'); G.ui.toast(n >= 3 ? 'All stones done. Find the vault.' : 'Wrong stone'); return; }
     const st = P.stones[n]; this.puzzle(st.puzzle, () => { this.solved(n); });
   }
   private solved(n: number) {
@@ -263,8 +263,8 @@ export class UWRoyale {
     d.append(h('p', '', 'White, gold, purple.'), row, btn('Open the vault', () => { G.ui.close(); this.open(v); })); b.append(d);
   }
   private open(code: number[]) {
-    const P = this.plan!, p = G.player.p; if (code.join() !== P.code.join()) { G.snd.roy('buzz'); this.stun = 6; G.player.emote('Hit_Chest', 1.2); this.glitterOn(4); G.ui.toast('Wrong. The vault sprays you with glitter and jams for a few seconds.', 'warn'); return; }
-    if (this.practice) { if (this.solo?.claim(ME, code, p.x, p.z, this.clock)) this.sync(this.solo.state()); } else void G.net.royal({ op: 'claim', code }).then(r => { if (!r.ok) G.ui.toast('The vault did not open. Stand right next to it and try again.', 'warn'); });
+    const P = this.plan!, p = G.player.p; if (code.join() !== P.code.join()) { G.snd.roy('buzz'); this.stun = 6; G.player.emote('Hit_Chest', 1.2); this.glitterOn(4); G.ui.toast('Wrong code. Vault jammed for a few seconds.', 'warn'); return; }
+    if (this.practice) { if (this.solo?.claim(ME, code, p.x, p.z, this.clock)) this.sync(this.solo.state()); } else void G.net.royal({ op: 'claim', code }).then(r => { if (!r.ok) G.ui.toast('Stand closer to the vault', 'warn'); });
   }
   /** The torn piece of map that shows where the vault is. It may be turned. */
   private tornMap(fresh = false) {
@@ -318,13 +318,13 @@ export class UWRoyale {
   /** A prank happened: from the server online, or straight from practice. */
   onSab(d: { from: string; k: Sab; to: string | null; x: number; z: number }) {
     if (!this.on) return; const mine = d.from === this.id, toMe = d.to === this.id, who = this.name(d.to ?? ''), by = this.name(d.from);
-    if (d.k === 'peel') { const g = makePeel(); g.position.set(d.x, G.world.T.at(d.x, d.z) + .02, d.z); g.rotation.y = Math.random() * 6; G.scene.add(g); this.peels.push({ g, x: d.x, z: d.z, t: G.t, from: d.from, until: G.t + 90 }); if (mine) G.ui.toast('Banana peel down. Somebody is going to have a day.'); return; }
+    if (d.k === 'peel') { const g = makePeel(); g.position.set(d.x, G.world.T.at(d.x, d.z) + .02, d.z); g.rotation.y = Math.random() * 6; G.scene.add(g); this.peels.push({ g, x: d.x, z: d.z, t: G.t, from: d.from, until: G.t + 90 }); if (mine) G.ui.toast('Banana peel placed'); return; }
     if (mine) G.ui.toast(`${SAB_NAME[d.k]} sent to ${who}.`, 'note');
     if (d.k === 'goose') this.goose(d.to ?? '', d.x, d.z);
     if (toMe) { G.ui.toast(`${by} hit you with a ${SAB_NAME[d.k]}.`, 'warn'); if (d.k === 'glitter') this.glitterOn(7); else if (d.k === 'email') this.emails(); }
     const b = this.bots.find(q => q.id === d.to); if (b) this.botHit(b, d.k);
   }
-  private slip() { const P = G.player; this.stun = 1.8; P.v.set(0, 0, 0); P.emote('Hit_Knockback', 1.8); P.shake = .4; G.snd.foot('land', 1.4); G.ui.toast(['You slipped on a banana peel. A classic.', 'Banana peel. You hit the bricks like a cartoon.', 'Somebody left a banana peel. You found it the hard way.'][Math.floor(Math.random() * 3)], 'warn'); }
+  private slip() { const P = G.player; this.stun = 1.8; P.v.set(0, 0, 0); P.emote('Hit_Knockback', 1.8); P.shake = .4; G.snd.foot('land', 1.4); G.ui.toast('Banana peel', 'warn'); }
   private glitterOn(sec: number) {
     this.glitter = sec; const g = this.fx.querySelector('.glit') ?? this.fx.appendChild(h('div', 'glit')); g.replaceChildren(); for (let i = 0; i < 160; i++) { const s = h('i'); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.background = ['#e8c547', '#ff7ad9', '#7af0ff', '#b07cf0', '#ffffff'][i % 5]; s.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's'; const z = 6 + Math.random() * 22; s.style.width = s.style.height = z + 'px'; g.append(s); }
   }
@@ -341,7 +341,7 @@ export class UWRoyale {
       g.rotation.y = Math.atan2(dx, dz) * (gone ? -1 : 1); g.children.filter(c => c.name === 'wing').forEach((w, i) => w.rotation.z = Math.sin(G.t * 24) * (i ? .8 : -.8)); if (!gone && d < 2.6) { if (t.to === this.id) slow = .4; if (Math.random() < dt * 1.6 && Math.hypot(g.position.x - P.p.x, g.position.z - P.p.z) < 60) G.snd.roy('honk'); }
       if (gone && G.t > t.until + 4) { g.removeFromParent(); t.until = -1; }
     }
-    this.gooses = this.gooses.filter(t => t.until !== -1 && (t.until > 0 || t.g.parent)); P.pace = slow; if (slow < 1 && G.t > this.honkT) { this.honkT = G.t + 8; G.ui.toast('A goose. Honking. At you. Personally.', 'warn'); }
+    this.gooses = this.gooses.filter(t => t.until !== -1 && (t.until > 0 || t.g.parent)); P.pace = slow; if (slow < 1 && G.t > this.honkT) { this.honkT = G.t + 8; G.ui.toast('Goose', 'warn'); }
     if (this.glitter > 0) { this.glitter -= dt; if (this.glitter <= 0) this.fx.querySelector('.glit')?.remove(); }
   }
   /** A colored ring that grows out of the ground, for a ping or a woken stone. */

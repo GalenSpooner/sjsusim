@@ -11,6 +11,7 @@ export const place = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10
 
 export class Races {
   s: RaceState = { phase: 'idle', startAt: 0, endAt: 0, racers: [] };
+  /** Painted arrows: only for someone who is in the race. */ private marks!: THREE.InstancedMesh;
   private solo = new Race(); private lined = false; private best = 0; private gate = 0; private count = -1; private arch = new THREE.Group(); private line = new THREE.Group(); private box = h('div', 'race sh'); private big = h('div', 'count'); private t = 0;
   constructor() {
     this.paint(); this.gantry(this.line, 'LEMON LOOP'); this.gantry(this.arch, ''); this.stand(this.line, GATES[GATES.length - 1]); this.arch.visible = false; G.scene.add(this.line, this.arch);
@@ -57,6 +58,7 @@ export class Races {
     if (ph === 'run' && G.veh.hold) G.veh.hold = false;
     // the big numbers
     let big = ''; if (me && ph === 'count') big = String(Math.max(1, Math.ceil((this.s.startAt - now) / 1000))); else if (me && ph === 'run' && now - this.s.startAt < 900) big = 'GO'; const n = big === 'GO' ? 0 : big ? +big : -1; if (n !== this.count) { this.count = n; if (n >= 0) G.snd.ui(n ? 'click' : 'found'); this.big.textContent = big; this.big.style.display = big ? '' : 'none'; this.big.classList.remove('pop'); void this.big.offsetWidth; this.big.classList.add('pop'); }
+    this.marks.visible = !!me && !me.time && ph !== 'over'; this.line.visible = !!me && ph !== 'over';
     // the arch over the checkpoint to head for
     const next = me && !me.time && (ph === 'run' || ph === 'count') ? me.gate % GATES.length : -1; this.arch.visible = next >= 0 && next < GATES.length - 1; if (this.arch.visible) this.stand(this.arch, GATES[next]);
     if ((this.t -= dt) > 0) return; this.t = .15;
@@ -73,7 +75,7 @@ export class Races {
     const s = new THREE.Shape(); s.moveTo(0, .55); s.lineTo(.5, -.15); s.lineTo(.5, -.5); s.lineTo(0, .2); s.lineTo(-.5, -.5); s.lineTo(-.5, -.15); s.closePath();
     const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const n = Math.floor(LENGTH / 7), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: YELLOW, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
     for (let i = 0; i < n; i++) { const p = at(i * LENGTH / n + 3), y = G.world.T.at(p.x, p.z), up = G.world.T.at(p.x + p.dx * .5, p.z + p.dz * .5) - G.world.T.at(p.x - p.dx * .5, p.z - p.dz * .5); q.setFromEuler(e.set(-Math.atan(up), Math.atan2(p.dx, p.dz), 0, 'YXZ')); m.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, y + .05, p.z), q, one)); }
-    m.computeBoundingSphere(); G.scene.add(m);
+    m.computeBoundingSphere(); m.visible = false; this.marks = m; G.scene.add(m);
   }
   /** Two posts and a banner. Nothing to bump into. */
   private gantry(g: THREE.Group, text: string) {

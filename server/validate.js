@@ -22,7 +22,12 @@ export function cleanLook(v) {
 /** One movement update: 28 bytes, with a position that has to be somewhere on the map. */
 export function cleanState(b) {
   if (!Buffer.isBuffer(b) || b.length !== STATE) return null; const x = b.readFloatLE(0), y = b.readFloatLE(4), z = b.readFloatLE(8);
-  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) && Math.abs(x) < 2500 && Math.abs(z) < 2500 && y > -80 && y < 900 ? b : null;
+  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) && Math.abs(x) < 120000 && Math.abs(z) < 120000 && y > -80 && y < 9000 ? b : null;
+}
+/** A whole body pose: 176 bytes. Time, three positions, then rotations, where any value is a valid one. */
+export function cleanPose(b, now) {
+  if (!Buffer.isBuffer(b) || b.length !== 176 || !(Math.abs(b.readDoubleLE(0) - now) < 10000)) return null; const f = i => b.readFloatLE(8 + i * 4);
+  if (!(Math.abs(f(0)) < 120000 && Math.abs(f(2)) < 120000 && f(1) > -80 && f(1) < 9000)) return null; for (let i = 3; i < 9; i++) if (!(Math.abs(f(i)) < 60)) return null; return b;
 }
 /** Token bucket: allows short bursts, then a steady rate. */
 export class Bucket {

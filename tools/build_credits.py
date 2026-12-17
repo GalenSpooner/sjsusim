@@ -16,7 +16,8 @@ mods.append({'id': 'husk', 'use': 'Husk the dog', 'title': 'Animated Dog, Shiba 
 snd = [{'id': q['file'].replace('File:', ''), 'use': 'sound ' + ', '.join(q['used']), 'source': q['page'], 'license': q['license'], 'licenseUrl': q.get('licenseUrl'), 'authors': [q['author']], 'changes': 'trimmed, levelled, converted to MP3'} for q in J('docs/sounds.json')]
 art = [{'id': q['title'].replace('File:', ''), 'use': 'painting', 'source': q['page'], 'license': q['license'], 'authors': []} for q in J('docs/art.json')] if os.path.isdir('public/assets/art') else []
 other = [
- {'id': 'OpenStreetMap', 'use': 'streets, buildings, paths, places', 'source': 'https://www.openstreetmap.org/copyright', 'license': 'ODbL 1.0', 'authors': ['OpenStreetMap contributors']},
+ {'id': 'George Washington bust (Houdon), 3D scan npg_70_4', 'use': 'head of the George Washington statue', 'source': 'https://3d.si.edu', 'license': 'CC0 1.0', 'authors': ['Smithsonian Institution']},
+ {'id': 'OpenStreetMap (also through BBBike and Geofabrik extracts)', 'use': 'streets, buildings, paths, places', 'source': 'https://www.openstreetmap.org/copyright', 'license': 'ODbL 1.0', 'authors': ['OpenStreetMap contributors']},
  {'id': 'Seattle building outlines 2023', 'use': 'building outlines', 'source': 'https://data.seattle.gov', 'license': 'City of Seattle open data', 'authors': ['City of Seattle']},
  {'id': 'USGS 3DEP lidar WA_KingCo_1_2021, DTM and imagery', 'use': 'heights, terrain, roofs, ground colours', 'source': 'https://www.usgs.gov/3d-elevation-program', 'license': 'Public domain', 'authors': ['U.S. Geological Survey']},
  {'id': 'Terrain Tiles (terrarium)', 'use': 'mountains and hills beyond the map', 'source': 'https://registry.opendata.aws/terrain-tiles/', 'license': 'Public domain and open data, see source', 'authors': ['Mapzen', 'USGS', 'NASA', 'and others']},
@@ -27,5 +28,5 @@ other = [
  {'id': 'Figtree', 'use': 'font', 'source': 'https://fontsource.org/fonts/figtree', 'license': 'SIL OFL 1.1', 'authors': ['Erik Kennedy']}]
 W('docs/assets.json', ph + mods + snd + art + other, indent=1)
 t = lambda L: [{k: q[k] for k in ('id', 'title', 'authors', 'license', 'source') if q.get(k)} for q in L]
-W('public/assets/credits.json', {'polyhaven': t(ph), 'models': t(mods), 'sounds': t(snd), 'art': t(art)}, separators=(',', ':'))
+W('public/assets/credits.json', {'polyhaven': t(ph), 'models': t(mods), 'sounds': t(snd), 'art': t(art), 'other': t(other)}, separators=(',', ':'))
 print(len(ph), 'Poly Haven', len(mods), 'models', len(snd), 'sounds', len(art), 'paintings'); print('files without a record:', x - {q['id'] for q in mods} - {i for i in x if i[3:].isdigit()}, have - {q['id'] for q in ph})

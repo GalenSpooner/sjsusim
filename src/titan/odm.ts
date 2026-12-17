@@ -34,7 +34,7 @@ function pack() {
 const cable = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 5, 1, true).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: '#15101f' })); m.frustumCulled = false; m.visible = false; return m; };
 
 export class Gear {
-  worn = false; flying = false; v = new V(); gas = 100; blades = 8; /** Seconds left in the current swing. */ swing = 0; private reload = 0;
+  worn = false; flying = false; v = new V(); gas = 100; blades = 8; /** Seconds left in the current swing. */ swing = 0; private reload = 0; /** Out of gas: the burners stay off until a little has come back. */ private dry = false;
   private hooks: (Anchor | null)[] = [null, null]; private was = [false, false]; private tap = [0, 0]; private side = [false, false];
   private pk = pack(); private swords = [sword(), sword()]; private lines = [cable(), cable()]; private cross: HTMLElement; private range: HTMLElement; private fov = 62;
   constructor() {
@@ -42,6 +42,7 @@ export class Gear {
     this.cross = document.createElement('div'); this.cross.className = 'odmx'; this.range = document.createElement('span'); this.cross.append(this.range); this.cross.hidden = true; document.querySelector('#ui')!.append(this.cross);
   }
   show(on: boolean) { this.worn = on; this.pk.visible = on; this.swords.forEach(s => s.visible = on); if (!on) { this.land(); this.lines.forEach(l => l.visible = false); if (this.cross) this.cross.hidden = true; } }
+  reloadNow() { if (this.reload <= 0) { this.reload = 1; G.snd.ui('click'); } }
   refill() { this.gas = 100; this.blades = 8; this.reload = 0; this.swing = 0; }
   /** Puts the player in the air under the gear's control. */
   takeoff(v: THREE.Vector3) { const P = G.player; this.flying = true; this.v.copy(v); P.mode = 'busy'; P.v.set(0, 0, 0); P.fall = 0; P.col.setEnabled(true); G.cam.getWorldDirection(this.tmp); P.cy = Math.atan2(-this.tmp.x, -this.tmp.z); }
@@ -69,8 +70,8 @@ export class Gear {
     let pulled = 0; const pull = new V();
     for (const a of this.hooks) if (a) { const d = a().sub(P.p).setY(a().y - P.p.y - 1), l = d.length(); d.divideScalar(l || 1); if (l > 3) pull.add(d); const out = v.dot(d); if (out < 0) v.addScaledVector(d, -out * Math.min(1, dt * 9)); pulled++; }
     if (pulled && pull.lengthSq() > .01) v.addScaledVector(pull.normalize(), (ax.y > .3 ? 56 : 42) * dt);
-    const boost = live && I.held('jump') && this.gas > 0;
-    if (boost) { const d = pulled ? look.clone().add(pull).normalize() : look; v.addScaledVector(d, 30 * dt); v.y += 14 * dt; this.gas = Math.max(0, this.gas - 8 * dt); } else this.gas = Math.min(100, this.gas + 3 * dt);
+    if (this.gas <= 0) this.dry = true; else if (this.gas > 12) this.dry = false; const boost = live && I.held('jump') && !this.dry;
+    if (boost) { const d = pulled ? look.clone().add(pull).normalize() : look; v.addScaledVector(d, 30 * dt); v.y += 14 * dt; this.gas = Math.max(0, this.gas - 8 * dt); } else this.gas = Math.min(100, this.gas + 11 * dt);
     v.addScaledVector(right, ax.x * (pulled ? 24 : 11) * dt); if (!pulled) v.addScaledVector(fwd, ax.y * 9 * dt); else if (ax.y < -.3) v.multiplyScalar(Math.exp(-1.6 * dt));
     // a second tap on a strafe key is a gas dash
     [ax.x < -.5, ax.x > .5].forEach((d, i) => { if (d && !this.side[i]) { if (G.t - this.tap[i] < .28 && this.gas > 6) { v.addScaledVector(right, i ? 20 : -20); this.gas -= 6; G.snd.hero('whoosh'); } this.tap[i] = G.t; } this.side[i] = d; });

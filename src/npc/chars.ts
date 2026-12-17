@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf } from '../core/assets';
+import { flow } from './hair';
 import { U } from '../world/materials';
 
 interface Part { r: string; f?: string; a?: number }
@@ -9,11 +10,14 @@ interface Manifest { shapes: Record<string, { name: string; glb: string; parts: 
 export interface Look { shape: string; outfit: number; hair: number; skin: number; tint?: string; pant?: string; hairTint?: string; h?: number }
 export let manifest: Manifest; const clips = new Map<string, THREE.AnimationClip>();
 const texs = new Map<string, THREE.Texture>(), mats = new Map<string, THREE.Material>(), glbs = new Map<string, Promise<THREE.Group>>(), TL = new THREE.TextureLoader();
+/** How many styles were made for each body. The crowd only uses those. */
+const OWN: Record<string, number> = {};
 export const SKIN_HUE = ['#f0cdb4', '#8a5a3c', '#e3b995', '#f3d3bd', '#e8c0a2', '#7a4e36'];
 export const HAIR_TINTS = ['#3a2e29', '#553a2a', '#74502f', '#8f6640', '#cfa464', '#a04c28', '#85858c', '#6b48b0'];
 
 export async function initChars() {
   manifest = await (await fetch('assets/chars/chars.json')).json();
+  { const H = manifest.hair, own = { ...H }; for (const s in own) { OWN[s] = own[s].length; H[s] = [...own[s], ...own[(s[0] === 'm' ? 'f' : 'm') + s[1]].filter(e => !own[s].some(q => q.name === e.name))]; } } // every body can wear every cut; its own come first, so old saves keep theirs
   const b = await (await fetch('assets/chars/anims.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as { fps: number; bones: string[]; clips: { n: string; f: number; d: number; o: number }[] }, B = 4 + n;
   for (const c of h.clips) {
     const tr: THREE.KeyframeTrack[] = [], t = Float32Array.from({ length: c.f }, (_, i) => i * c.d / Math.max(1, c.f - 1)), nb = h.bones.length, q = new Int16Array(b.slice(B + c.o, B + c.o + c.f * nb * 8)), p = new Float32Array(b.slice(B + c.o + c.f * nb * 8, B + c.o + c.f * nb * 8 + c.f * 12));
@@ -81,6 +85,9 @@ function drape(g: THREE.BufferGeometry, names: string[], inv: THREE.Matrix4[]) {
   const y = (i: number) => dv.setFromMatrixPosition(dm.copy(inv[i]).invert()).y, y1 = (y(nk) + y(hd)) / 2, y0 = y(nk) - (y(hd) - y(nk)) * .5; // the inverse bind matrices share the mesh's own packed space
   for (let i = 0; i < p.count; i++) { const t = THREE.MathUtils.smoothstep(y1 - p.getY(i), 0, y1 - y0); si.setXYZW(i, hd, sp, 0, 0); sw.setXYZW(i, 1 - t, t, 0, 0); } si.needsUpdate = sw.needsUpdate = true;
 }
+/** The short cuts were fitted to a narrower skull. */
+const WIDE = new THREE.Matrix4().makeTranslation(0, .1, .01).multiply(new THREE.Matrix4().makeScale(1.07, 1.07, 1.07)).multiply(new THREE.Matrix4().makeTranslation(0, -.1, -.01)), wideG = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+const widened = (g: THREE.BufferGeometry) => { let w = wideG.get(g); if (!w) { w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); w.setIndex(g.index); w.name = g.name; wideG.set(g, w); } return w; };
 /** Soft dark spot under the feet. The sun's shadow map is too coarse for ankles, which made people look like they hover. */
 let spotM: THREE.Mesh | undefined; function spot() { if (!spotM) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, '#000a'); g.addColorStop(.5, '#0005'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); spotM = new THREE.Mesh(new THREE.PlaneGeometry(.62, .56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); spotM.renderOrder = 2; } const m = spotM.clone(); m.position.set(0, .025, .04); return m; }
 const STAND = /^(Idle|Walk|Jog|Sprint|Dance|Emote)/;
@@ -99,7 +106,7 @@ export class Person {
       if (r.startsWith('cloth')) dyeOf(q.geometry, pt?.f); if (r === 'body') underOf(q); q.castShadow = !['eyes', 'brow'].includes(r); q.receiveShadow = true; q.frustumCulled = false; (low ? this.lo : this.hi).push(q);
     };
     b.traverse(q => { const m = q as THREE.SkinnedMesh; if (m.isSkinnedMesh) { sk = m.skeleton; bind = m.bindMatrix; take(m, false); } });
-    if (!bald) { const hm: THREE.SkinnedMesh[] = []; h.traverse(q => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) hm.push(q as THREE.SkinnedMesh); }); for (const m of hm) { const names = m.skeleton.bones.map(e => e.name), inv = m.skeleton.boneInverses; drape(m.geometry, names, inv); take(m, true); m.bind(new THREE.Skeleton(names.map(n => this.bones[n]), inv), m.bindMatrix); b.add(m); } }
+    if (!bald) { const hm: THREE.SkinnedMesh[] = []; h.traverse(q => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) hm.push(q as THREE.SkinnedMesh); }); const wide = !male && hr.glb[0] === 'm'; for (const m of hm) { const names = m.skeleton.bones.map(e => e.name); let inv = m.skeleton.boneInverses; drape(m.geometry, names, inv); if (wide) { const hd = names.indexOf('Head'), B = inv[hd].clone().invert(); m.geometry = widened(m.geometry); inv = inv.map(e => e.clone().multiply(B).multiply(WIDE).multiply(inv[hd])); } take(m, true); const own = names.map(n => this.bones[n]); m.bind((m.name || m.parent?.name || '').includes('_lod') ? new THREE.Skeleton(own, inv) : flow(m, own, inv), m.bindMatrix); b.add(m); } }
     this.skel = sk; void bind; this.inner = b; const s = look.h ?? 1; b.scale.setScalar(s); this.root.add(b, this.spot); this.mixer = new THREE.AnimationMixer(b); this.lod = -1; this.setLod(0); this.cur = ''; this.play(prev || 'Idle_Loop', 0);
   }
   /** Skinned parts of one detail level, hair included. */
@@ -126,7 +133,7 @@ export class Person {
 let seed = 1; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 /** Styles that hide the face are rare or left out. */
 const HAIR_W: Record<string, number> = { bob01: 0, bob02: .5, short03: 0, long01: 3, ponytail01: 3, braid01: 1.6, afro01: 1.2, short01: 3, short02: 2.2, short04: 3 };
-function pickHair(shape: string, r: number) { const L = manifest.hair[shape], w = L.map(h => HAIR_W[h.name] ?? 1); let t = r * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((t -= w[i]) < 0) return i; return 0; }
+function pickHair(shape: string, r: number) { const L = manifest.hair[shape].slice(0, OWN[shape]), w = L.map(h => HAIR_W[h.name] ?? 1); let t = r * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((t -= w[i]) < 0) return i; return 0; }
 /** Deterministic varied look for a crowd member. */
 export function randomLook(s: number, formal = false): Look {
   seed = (s * 2654435761) >>> 1 || 1; rnd(); rnd(); const m = rnd() < .5, shape = (m ? 'm' : 'f') + (rnd() < .5 ? 0 : 1), set = manifest.shapes[shape]; let outfit = (rnd() * set.length) | 0; const f = set.findIndex(o => /suit|formal|elegant|business/i.test(o.name)); if (formal && f >= 0) outfit = f; else if (outfit === f && rnd() < .8) outfit = 0;

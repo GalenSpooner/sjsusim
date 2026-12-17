@@ -100,7 +100,7 @@ export class SS {
   private async leave(line = pick(BYE)) {
     const h = this.hero!; this.say(line); h.go('stand', .35); await this.run(1.15, (_, dt) => this.faceTo(this.pl.x, this.pl.z, dt)); this.follow = false; h.go('crouch', .3); await this.run(.38); G.game.scene = true; this.cine = { p: G.cam.position.clone(), t: this.p, fov: G.cam.fov, still: true }; await this.blast(); this.cut(); this.gone();
   }
-  private gone() { this.on = false; this.follow = false; this.hero!.visible = false; this.fx.trailOn = false; this.col.setEnabled(false); }
+  gone() { this.on = false; this.follow = false; this.hero!.visible = false; this.fx.trailOn = false; this.col.setEnabled(false); }
   /** Straight up and out of sight. */
   private async blast() { const y = this.p.y; this.hero!.go('launch', .14); this.fx.impact(this.p.x, y, this.p.z, false); this.fx.trailOn = true; G.snd.hero('launch'); G.player.shake = .35; await this.run(1.25, k => { this.p.y = y + 330 * k * k; }); this.fx.trailOn = false; }
 
@@ -157,7 +157,7 @@ export class SS {
     for (; ;) {
       h.go('stand', .35); const i = await U.choose('S.S.', ['Fly', 'View', 'Powers', G.net.on ? '' : 'Sky', 'Ask', this.follow ? 'Stay' : 'Follow', 'Bye']); let a: Ask | null = null;
       if (i === 0) a = { do: 'fly' }; else if (i === 1) a = { do: 'up' }; else if (i === 5) a = { do: this.follow ? 'stay' : 'follow' }; else if (i === 6) a = { do: 'bye' };
-      else if (i === 2) { const k = await U.choose('Show me…', ['Lift a car', 'Heat vision', 'Super speed', 'That landing again', 'A backflip', 'A dance, for some reason', 'Never mind']); a = ([{ do: 'car' }, { do: 'laser' }, { do: 'lap' }, { do: 'land' }, { do: 'flip' }, { do: 'dance' }] as Ask[])[k] ?? null; if (!a) continue; }
+      else if (i === 2) { const k = await U.choose('Show me…', ['Lift a car', 'Heat vision', 'Super speed', 'That landing again', 'A backflip', 'Dance', 'Never mind']); a = ([{ do: 'car' }, { do: 'laser' }, { do: 'lap' }, { do: 'land' }, { do: 'flip' }, { do: 'dance' }] as Ask[])[k] ?? null; if (!a) continue; }
       else if (i === 3) { const k = await U.choose('Change…', ['The weather', 'The time of day', 'Never mind']); if (k === 0) { const w = await U.choose('Make it…', ['Clear', 'Cloudy', 'Rain', 'Fog']); a = w < 0 ? null : { do: 'weather', w: (['clear', 'cloudy', 'rain', 'fog'] as const)[w] }; } else if (k === 1) { const w = await U.choose('Make it…', ['Morning', 'Noon', 'Sunset', 'Night']); a = w < 0 ? null : { do: 'time', t: (['morning', 'noon', 'sunset', 'night'] as const)[w] }; } if (!a) continue; }
       else if (i === 4) { const t = await U.ask('Ask S.S. anything', 'Fly me to Suzzallo. Do a backflip. Why the lowercase s?'); if (!t) continue; a = understand(t, [...G.world.reg.filter(r => r.named && !G.world.outside(r.x, r.z)).flatMap(r => [r.name, ...r.aliases]), ...G.world.meta.places.filter(p => !G.world.outside(p.x, p.z)).map(p => p.n)].map(n => n.toLowerCase())); }
       if (!a) { h.go('stand', .4); return; } const r = a.do === 'say' ? a.t : await this.act(a); if (r) this.say(r); return;

@@ -83,14 +83,13 @@ export class Rags {
 
   /** A pedestrian gets knocked over. */
   hit(n: Npc, v: THREE.Vector3, quiet = false) {
-    if (this.has(n) || this.docs.length > (quiet ? 11 : 5)) return; v.clampLength(0, 15); const d = new Doll(n.p, v, n); this.docs.push(d); n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); G.snd.foot('land', 1.4);
-    if (!quiet) G.crowd.bark(n, ['Ow!', 'I’m fine!', 'Okay. Fine.', 'Rude. Impressive, though.', 'Totally meant to do that.'][Math.random() * 5 | 0]);
+    if (this.has(n) || this.docs.length > (quiet ? 11 : 5)) return; v.clampLength(0, 15); const d = new Doll(n.p, v, n); this.docs.push(d); n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); G.snd.fall(quiet ? .6 : 1);
   }
-  /** A scooter or bike runs into people. Returns true if anyone was hit. */
-  ram(p: THREE.Vector3, f: THREE.Vector3, speed: number) {
+  /** Anything on wheels, or someone sprinting, runs into people. Returns true if anyone was hit. */
+  ram(p: THREE.Vector3, f: THREE.Vector3, speed: number, reach = 1.15) {
     if (speed < 3.8 || !this.ok()) return false; let any = false;
     for (const n of G.crowd.list) {
-      if (!n.on || n.actor || n.act === 'sit' || this.has(n)) continue; const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz) || 1; if (d > 1.15 || Math.abs(n.y - p.y) > 1.4 || dx * f.x + dz * f.z < -.25) continue;
+      if (!n.on || n.actor || n.act === 'sit' || this.has(n)) continue; const dx = n.x - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz) || 1; if (d > reach || Math.abs(n.y - p.y) > 1.4 || dx * f.x + dz * f.z < -.25) continue;
       this.hit(n, new V(f.x * speed * .9 + dx / d * 1.3, 2.6 + speed * .22, f.z * speed * .9 + dz / d * 1.3)); any = true;
     }
     return any;
@@ -98,19 +97,33 @@ export class Rags {
   /** The player comes off a ride at a wall. */
   crash(f: THREE.Vector3, speed: number) { if (this.mine || this.cool > 0 || !this.ok()) return false; this.tumble(new V(f.x * speed * .6, 3.4, f.z * speed * .6)); return true; }
   /** The player is thrown or falls. */
-  tumble(v: THREE.Vector3) {
-    const P = G.player; if (this.mine || !this.ok()) return; v.clampLength(0, 16); const d = this.mine = new Doll(P.person, v); this.first = P.first; P.first = false; if (G.veh.cur) G.veh.leave(true); P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', .01); G.snd.foot('land', 1.6);
+  tumble(v: THREE.Vector3, max = 16) {
+    const P = G.player; if (this.mine || !this.ok()) return; v.clampLength(0, max); const d = this.mine = new Doll(P.person, v); this.first = P.first; P.first = false; if (G.veh.cur) G.veh.leave(true); P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', .01); G.snd.fall(1.2);
     void d;
   }
 
+  /** Thrown high, off a ride too. Returns false when the player cannot be knocked over now. */
+  launch(v: THREE.Vector3) { if (this.down || this.cool > 0 || G.player.frozen || !this.ok()) return false; this.tumble(v, 30); return !!this.mine; }
+  /** True when a passing rider may knock the player down: on foot, and not just up from the last time. */
+  get open() { return !this.down && this.cool <= 0 && G.player.mode === 'foot' && !G.player.frozen && this.ok(); }
+  /** Riders on campus, and other players riding or sprinting, knock down whoever they run into. */
+  private struck() {
+    const p = G.player.p, at = (x: number, y: number, z: number, yaw: number, speed: number, reach: number) => {
+      const dx = p.x - x, dz = p.z - z, fx = Math.sin(yaw), fz = Math.cos(yaw), on = dx * fx + dz * fz; if (dx * dx + dz * dz > reach * reach || Math.abs(p.y - y) > 1.4 || on < -.1) return false;
+      G.snd.crash(.5); G.player.shake = .5; this.tumble(new V(fx * speed * 1.1 + dx, 3.2 + speed * .15, fz * speed * 1.1 + dz)); return true;
+    };
+    for (const a of G.crowd.mass.list) if (a.on && a.ride && a.far < 2 && at(a.x, a.y, a.z, a.yaw, a.vel, 1.1)) { this.cool = 10; return; }
+    for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? 3.5 : 5.4) && (w || m === 'foot') && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
+  }
   update(dt: number) {
     this.cool -= dt; const P = G.player; this.slip.update(dt);
     // the player's own triggers: a long drop, or a sprint into a wall
     if (!this.mine && this.cool <= 0 && P.mode === 'foot' && !P.rag && this.ok()) {
       if (!P.ground && P.v.y < -11 && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4));
     }
+    if (this.open) { this.struck(); if (P.ground && P.speed > 5.4 && !this.mine && this.ram(P.p, new V(Math.sin(P.yaw), 0, Math.cos(P.yaw)), P.speed, .9)) { P.v.x *= .6; P.v.z *= .6; P.shake = Math.max(P.shake, .25); } }
     for (let i = this.docs.length - 1; i >= 0; i--) { const d = this.docs[i], n = d.npc!; if (!n.on || this.step(d, dt, n)) { d.free(); d.phase = 'done'; this.docs.splice(i, 1); } }
-    if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = 4; P.rag = false; P.first = this.first; P.bump = false; }
+    if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = Math.max(4, this.cool); P.rag = false; P.first = this.first; P.bump = false; }
   }
   /** Moves one ragdoll along. Returns true when it is over. */
   private step(d: Doll, dt: number, n?: Npc) {

@@ -1,5 +1,14 @@
 [
  {
+  "id": "George Washington bust (Houdon), 3D scan npg_70_4",
+  "use": "head of the George Washington statue",
+  "source": "https://3d.si.edu",
+  "license": "CC0 1.0",
+  "authors": [
+   "Smithsonian Institution"
+  ]
+ },
+ {
   "id": "clean_asphalt",
   "use": "texture asphalt",
   "source": "https://polyhaven.com/a/clean_asphalt",
@@ -1301,7 +1310,7 @@
   "changes": "trimmed, levelled, converted to MP3"
  },
  {
-  "id": "OpenStreetMap",
+  "id": "OpenStreetMap (also through BBBike and Geofabrik extracts)",
   "use": "streets, buildings, paths, places",
   "source": "https://www.openstreetmap.org/copyright",
   "license": "ODbL 1.0",

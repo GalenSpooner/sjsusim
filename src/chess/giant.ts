@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { gltf } from '../core/assets';
 import type { Person } from '../npc/chars';
+import { still } from '../npc/hair';
 import { U } from '../world/materials';
 import { NAMES, solve, type Bones, type Pose, type Spec, type V3 } from '../hero/poses';
 
@@ -68,7 +69,7 @@ float lu=dot(diffuseColor.rgb,vec3(.3,.55,.15)),mo=fbm(vB*16.);{float k=clamp(lu
   /** Takes over the player's hair and the colors of their clothes. */
   wear(p: Person) {
     for (const h of this.hair) h.removeFromParent(); this.hair = []; this.mats.shorts.color.set(p.look.pant ?? '#5a7aa6').multiplyScalar(.8); this.mats.top.color.set(p.look.tint ?? '#e8e0ff').multiplyScalar(.85); const s = new THREE.Matrix4().makeScale(1.09, 1.02, 1.09);
-    for (const m of p.meshes(false)) if (/hair/.test(m.name || m.parent?.name || '')) { const c = new THREE.SkinnedMesh(m.geometry, m.material); c.bind(new THREE.Skeleton(m.skeleton.bones.map(q => this.bones[q.name] as THREE.Bone), m.skeleton.boneInverses.map((i, k) => (m.skeleton.bones[k].name === 'spine_03' ? new THREE.Matrix4().makeTranslation(0, 0, -.05) : new THREE.Matrix4()).multiply(s).multiply(i))), m.bindMatrix); c.frustumCulled = false; c.castShadow = true; this.inner.add(c); this.hair.push(c); }
+    for (const m of p.meshes(false)) if (/hair/.test(m.name || m.parent?.name || '')) { const { geometry, skeleton } = still(m), c = new THREE.SkinnedMesh(geometry, m.material); c.bind(new THREE.Skeleton(skeleton.bones.map(q => this.bones[q.name] as THREE.Bone), skeleton.boneInverses.map((i, k) => (skeleton.bones[k].name === 'spine_03' ? new THREE.Matrix4().makeTranslation(0, 0, -.05) : new THREE.Matrix4()).multiply(s).multiply(i))), m.bindMatrix); c.frustumCulled = false; c.castShadow = true; this.inner.add(c); this.hair.push(c); }
   }
   go(n: string, T = .35) { for (const b of NAMES) if (this.bones[b]) (this.from.q[b] ??= new Q()).copy(this.P[this.to].q[b]).slerp(this.bones[b].quaternion, 1); this.from.pel.copy(this.bones.pelvis.position); this.to = n; this.k = 0; this.T = T; }
   snap(n: string) { this.to = n; this.k = 1; }
