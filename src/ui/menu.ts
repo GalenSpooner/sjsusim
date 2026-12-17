@@ -7,7 +7,6 @@ import { Net, why, type Want } from '../net/net';
 import { HAIR_TINTS, Person, SKIN_HUE, manifest, randomLook, type Look } from '../npc/chars';
 import type { UI } from './ui';
 import { invite } from './social';
-import { ROY } from '../game/royale';
 import { btn, h, paged, seg } from './dom';
 
 /** A turntable view of a character, drawn with its own small renderer. */
@@ -29,7 +28,7 @@ export async function title(ui: UI): Promise<void> {
     const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title'; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.innerHTML = 'UW<span>Simulator</span>'; st.setAttribute('role', 'status'); m.append(t, st, n);
     let busy = false; const go = async (w: Want) => { if (busy) return; busy = true; st.textContent = 'Joining…'; const e = await ui.soc.join(w); busy = false; if (!e) { done(); return; } if (e !== 'left') { st.textContent = e === 'off' ? 'Server unreachable' : why(e); G.snd.ui('fail'); } else st.textContent = ''; };
     const bt = (a: string, f: () => void, s = '') => { const b = btn(a, () => { G.snd.start(); G.snd.ui('click'); f(); }, ''); if (s) b.append(h('small', '', s)); n.append(b); return b; }; const main = link ? bt(`Join ${link}`, () => sure(() => void go({ code: link }))) : bt('Play', () => sure(() => void go({}))); if (link) bt('Play anywhere', () => sure(() => void go({})));
-    bt('Campuses', () => sure(() => ui.soc.campuses(() => done()))); bt('UW Royale', () => sure(async () => { const k = await ui.choose('UW Royale', ['Online', 'Practice', 'Back']); if (k === 0) { ROY.want = 'online'; void go({ mode: 'royale' }); } else if (k === 1) { ROY.want = 'practice'; done(); } })); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); })); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); m.append(h('footer', '', 'Unofficial fan parody. Not affiliated with the University of Washington.')); main.focus();
+    bt('Campuses', () => sure(() => ui.soc.campuses(() => done()))); const roy = bt('UW Royale', () => { }); roy.disabled = true; roy.classList.add('soon'); roy.append(h('span', 'soonb', 'Coming soon')); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); })); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); m.append(h('footer', '', 'Unofficial fan parody. Not affiliated with the University of Washington.')); main.focus();
     const load = async () => { if (busy || G.net.queue) return; const r = await G.net.servers(); if (busy || !st.isConnected || G.net.on) return; st.textContent = !r ? 'Server offline' : r.players ? `${r.players} online` : ''; }; void load(); poll = window.setInterval(() => void load(), 15000);
   });
 }

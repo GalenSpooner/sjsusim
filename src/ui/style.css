@@ -226,3 +226,5 @@ input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;b
 .pips { display: flex; gap: 3px; } .pips i { width: 14px; height: 7px; border-radius: 2px; background: #e8c547; } .pips i.off { background: rgba(0,0,0,.5); }
 @keyframes lmk { 0% { color: #ff5a4a; transform: scale(1.35); } 100% { color: #fff; transform: none; } }
 .scopev[hidden], .mcross[hidden] { display: none; }
+#ui button.soon:disabled{opacity:1;color:#8f8b99;text-shadow:none}
+#ui .soonb{display:inline-block;margin-left:.6em;padding:.15em .55em;border-radius:999px;background:#e8c547;color:#1b1133;font-size:.5em;font-weight:700;vertical-align:middle;white-space:nowrap}
