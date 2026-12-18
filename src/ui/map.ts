@@ -1,12 +1,13 @@
 /** The minimap and the full map: campus, the whole city around it, and the land out to Rainier. */
+import { photoUrl } from '../world/materials';
 import { G, clamp } from '../core/ctx';
 import { CAST } from '../game/data';
 import { ZONE, inside } from '../world/bounds';
-import { PATH } from '../../server/race.js';
+
 import type { UI } from './ui';
 import { btn, h, miles } from './dom';
 
-const pic = (n: string) => { const i = new Image(); i.src = 'data/' + n; return i; }, PX = .8, img = pic('map.jpg'), city = pic('map_city.jpg'), land = ([['d', 260000], ['b', 25600]] as const).map(([n, s]) => ({ i: pic(`photo_${n}.jpg`), s }));
+const pic = (n: string) => { const i = new Image(); i.src = 'data/' + n; return i; }, PX = .8, img = pic('map.jpg'), city = pic('map_city.jpg'), land = ([['d', 260000], ['b', 25600]] as const).map(([n, s]) => ({ i: pic(photoUrl(n).replace(/^data\//, '')), s }));
 const BOX = [-1700, -1500, 1500, 1700];
 /** Sheets from coarse to fine. X and Z turn world meters into pixels, k is pixels per meter. */
 function sheets(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k: number) { const m = G.world.meta, o = m.outer, ok = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0; if (k < 1.2) { for (const l of land) if (ok(l.i)) g.drawImage(l.i, X(-l.s / 2), Z(-l.s / 2), l.s * k, l.s * k); } if (ok(city)) g.drawImage(city, X(o.x0), Z(o.z0), o.w * o.cell * k, o.h * o.cell * k); if (k > .05 && ok(img)) g.drawImage(img, X(m.x0), Z(m.z0), img.width / PX * k, img.height / PX * k); }
@@ -19,10 +20,10 @@ const arrow = (g: CanvasRenderingContext2D) => { g.fillStyle = '#fff'; g.strokeS
 export function minimap(c: HTMLCanvasElement) {
   const g = c.getContext('2d')!, W = c.width, H = c.height, P = G.player.p, cy = G.player.cy, sp = G.veh.cur ? Math.abs(G.veh.cur.speed) : 0, k = 1.9 - Math.min(.9, sp * .05); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2b1d4d'; g.fillRect(0, 0, W, H); g.translate(W / 2, H * .58); g.rotate(cy); // camera forward up
   sheets(g, x => (x - P.x) * k, z => (z - P.z) * k, k);
-  if (G.race.s.phase !== 'idle') { g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#e8c547'; g.beginPath(); PATH.forEach(([x, z], i) => i ? g.lineTo((x - P.x) * k, (z - P.z) * k) : g.moveTo((x - P.x) * k, (z - P.z) * k)); g.closePath(); g.stroke(); }
+  if (G.race.s.phase !== 'idle' || G.trials.run) { const C = G.trials.run?.c.c ?? G.race.c; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#e8c547'; g.beginPath(); C.pts.forEach(([x, z], i) => i ? g.lineTo((x - P.x) * k, (z - P.z) * k) : g.moveTo((x - P.x) * k, (z - P.z) * k)); if (C.loop) g.closePath(); g.stroke(); }
   const r = G.game.route; if (r) { g.lineJoin = 'round'; for (const [w, o] of [[11, '#1b1133'], [6, '#e8c547']] as const) { g.lineWidth = w; g.strokeStyle = o; g.beginPath(); for (const [x, z] of r.p) g.lineTo((x - P.x) * k, (z - P.z) * k); g.stroke(); } }
   const sn = Math.sin(cy), cs = Math.cos(cy), dot = (x: number, z: number, o: string, q = 8) => { const a = (x - P.x) * k, b = (z - P.z) * k, X = clamp(a * cs - b * sn, -W / 2 + 16, W / 2 - 16), Y = clamp(a * sn + b * cs, -H * .58 + 16, H * .42 - 16); g.fillStyle = o; g.strokeStyle = '#1b1133'; g.lineWidth = 3; g.beginPath(); g.arc(X * cs + Y * sn, -X * sn + Y * cs, q, 0, 7); g.fill(); g.stroke(); };
-  for (const a of G.crowd.actors) if (Math.hypot(a.x - P.x, a.z - P.z) < 110) dot(a.x, a.z, '#b79ae8', 6); for (const o of G.others.map.values()) if (o.s && Math.hypot(o.x - P.x, o.z - P.z) < 260) dot(o.x, o.z, o.talk > 0 ? '#fff' : '#e8c547', 9); const t = G.game.target; if (t) dot(t.x, t.z, '#e8c547', 11); for (const [x, z] of [...G.titan?.marks() ?? [], ...G.pals?.marks() ?? []]) if (Math.hypot(x - P.x, z - P.z) < 110) dot(x, z, '#b79ae8', 7); for (const [x, z, n] of G.mission?.marks() ?? []) if (Math.hypot(x - P.x, z - P.z) < 260) dot(x, z, n === 'Water' ? '#7fc7e8' : '#e8c547', 8); G.royale?.mini(dot);
+  for (const a of G.crowd.actors) if (Math.hypot(a.x - P.x, a.z - P.z) < 110) dot(a.x, a.z, '#b79ae8', 6); for (const o of G.others.map.values()) if (o.s && Math.hypot(o.x - P.x, o.z - P.z) < 260) dot(o.x, o.z, o.talk > 0 ? '#fff' : '#e8c547', 9); const t = G.game.target; if (t) dot(t.x, t.z, '#e8c547', 11); for (const [x, z] of [...G.titan?.marks() ?? [], ...G.pals?.marks() ?? [], ...G.pizza?.marks() ?? [], ...G.barber?.marks() ?? []]) if (Math.hypot(x - P.x, z - P.z) < 110) dot(x, z, '#b79ae8', 7); for (const [x, z, n] of G.mission?.marks() ?? []) if (Math.hypot(x - P.x, z - P.z) < 260) dot(x, z, n === 'Water' ? '#7fc7e8' : '#e8c547', 8); G.royale?.mini(dot);
   g.rotate(-G.player.yaw + Math.PI); arrow(g);
 }
 
@@ -33,12 +34,14 @@ export function openMap(ui: UI, pick?: Pick) {
   const keep = () => { const r = 170 / k; cx = clamp(cx, BOX[0] - r, BOX[2]); cz = clamp(cz, BOX[1], BOX[3]);  };
   const draw = () => {
     if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; } const W = c.width, H = c.height; keep(); const X = (x: number) => W / 2 + (x - cx) * k, Z = (z: number) => H / 2 + (z - cz) * k; g.fillStyle = '#2b1d4d'; g.fillRect(0, 0, W, H); sheets(g, X, Z, k);
-    if (G.race.s.phase !== 'idle') { g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#e8c547'; g.beginPath(); PATH.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.closePath(); g.stroke(); }
+    if (G.race.s.phase !== 'idle' || G.trials.run) { const C = G.trials.run?.c.c ?? G.race.c; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#e8c547'; g.beginPath(); C.pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.closePath(); g.stroke(); }
     G.royale?.drawMap(g, X, Z, k); const r = G.game.route; if (r) { g.lineJoin = 'round'; for (const [w, o] of [[8, '#1b1133'], [4, '#e8c547']] as const) { g.lineWidth = w; g.strokeStyle = o; g.beginPath(); for (const [x, z] of r.p) g.lineTo(X(x), Z(z)); g.stroke(); } }
     const boxes: number[][] = [], lab = (t: string, x: number, y: number, f: string, col = '#fff') => { g.font = f; const w = g.measureText(t).width / 2 + 3, b = [x - w, y - 11, x + w, y + 5]; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H || boxes.some(q => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) return; boxes.push(b); g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1b1133'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }, dot = (x: number, z: number, o: string, q = 8) => { g.fillStyle = o; g.strokeStyle = '#1b1133'; g.lineWidth = 3; g.beginPath(); g.arc(X(x), Z(z), q, 0, 7); g.fill(); g.stroke(); }, F = '"Figtree Variable"';
     const t = G.game.target; if (t) { dot(t.x, t.z, '#e8c547', 10); lab(t.n, X(t.x), Z(t.z) - 16, '700 15px ' + F, '#e8c547'); } for (const o of G.others.map.values()) if (o.s) { dot(o.x, o.z, '#e8c547', 8); lab(o.name, X(o.x), Z(o.z) - 14, '750 14px ' + F, '#bfe9ff'); } for (const a of G.crowd.actors) if (CAST[a.id] && s.met.includes(a.id)) { dot(a.x, a.z, '#b79ae8', 6); lab(a.name.split(' ')[0], X(a.x), Z(a.z) - 12, '700 13px ' + F, '#e0d4ff'); }
     for (const [x, z] of G.titan?.marks() ?? []) { dot(x, z, '#b79ae8', 7); lab('Zoke Jogger', X(x), Z(z) - 13, '700 13px ' + F, '#e0d4ff'); }
     for (const [x, z, n] of G.mission?.marks() ?? []) { const w = n === 'Water'; dot(x, z, w ? '#7fc7e8' : '#e8c547', 7); lab(n, X(x), Z(z) - 13, '700 13px ' + F, w ? '#bfe9ff' : '#ffe9b0'); }
+    for (const [x, z, n] of G.foot?.mapMarks() ?? []) { dot(x, z, '#e8c547', 7); lab(n, X(x), Z(z) + 20, '700 13px ' + F, '#ffe9b0'); }
+    for (const [x, z, n] of G.barber?.marks() ?? []) { dot(x, z, '#e8c547', 7); lab(n, X(x), Z(z) + 20, '700 13px ' + F, '#ffe9b0'); }
     if (sel) { dot(sel.x, sel.z, '#e8c547', 11); lab(sel.n === 'your pin' ? 'Here' : sel.n, X(sel.x), Z(sel.z) - 18, '700 16px ' + F, '#e8c547'); } for (const p of m.places) if (NAMED.includes(p.n) && k > .35) lab(p.n, X(p.x), Z(p.z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); for (const [n, x, z] of FAR_NAMES) lab(n, X(x), Z(z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); if (k < .35) lab('UW', X(-100), Z(250), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); const mn = 2600 / (k * k); for (const e of reg) if (e.area > mn) lab(e.name, X(e.x), Z(e.z), '600 13px ' + F);
     g.save(); g.translate(X(G.player.p.x), Z(G.player.p.z)); g.rotate(Math.PI - G.player.yaw); arrow(g); g.restore();
   };

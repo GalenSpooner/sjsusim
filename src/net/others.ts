@@ -1,8 +1,15 @@
 /** Everyone else on campus: smooth movement between updates, name tags, speech bubbles and what they ride. */
+import { CARS, WIRE, PAINT } from '../vehicles/models';
+import { SEAT } from '../vehicles/jokes';
+import { sitOn } from '../vehicles/drive';
+import { trails } from '../vehicles/trail';
+import { Companion, type Owner } from '../npc/companion';
+import { LEMON_PAINT, PURPLE_PAINT, WEAR, petOf, type PetId } from '../game/gear';
 import * as THREE from 'three';
 import { G, angDiff, clamp, damp, lerp } from '../core/ctx';
 import { Person, type Look } from '../npc/chars';
 import { Flip, WRAP, endPose, pop, ridePose, tuck, wallPose, wallSeat, type RideState } from '../vehicles/ride';
+import { boardTrick, skatePose } from '../vehicles/skate';
 import { CG, grp } from '../world/world';
 import { EMOTES } from '../npc/emotes';
 import type { Info } from './net';
@@ -30,21 +37,35 @@ export class Other {
     const g = Math.min(b.t - a.t, 150), k = clamp((t - b.t + g) / Math.max(1, g), 0, 1), w = (p: number, q: number) => q < p - .01 ? q : lerp(p, q, k);
     return { ...(k < .5 ? a : b), x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: a.yaw + angDiff(a.yaw, b.yaw) * k, lean: lerp(a.lean, b.lean, k), pitch: lerp(a.pitch, b.pitch, k), flip: b.flip || a.flip ? w(a.flip, b.flip || TURN) : 0, trick: w(a.trick, b.trick), push: w(a.push, b.push), talk: a.talk || b.talk };
   }
+  /** Their trail and their pet, both from what their look says. */
+  private pet?: Companion; private petK = ''; private own: Owner = { x: 0, y: 0, z: 0, yaw: 0, pace: 0, foot: true }; private spark = 0;
+  private extras(dt: number, s: State) {
+    const w = this.info.look.wear ?? 0, k = this.dist < 45 ? petOf(w) : ''; if (k !== this.petK) { this.petK = k; this.pet?.dispose(); this.pet = undefined; if (k) void Companion.make(k as PetId, { x: s.x + 1, y: s.y, z: s.z + 1 }).then(c => { if (this.dead || this.petK !== k) c.dispose(); else this.pet = c; }); }
+    if (this.pet) { const o = this.own; o.x = s.x; o.y = s.y; o.z = s.z; o.yaw = s.yaw; o.pace = this.sp; o.foot = s.mode === 'foot' || s.mode === 'sit'; o.who = this.person; this.pet.update(dt, o); }
+    const bx = s.x - Math.sin(s.yaw) * .48, bz = s.z - Math.cos(s.yaw) * .48, go = s.mode === 'scooter' && s.ground && this.dist < 90; if (go && w & WEAR.sparks && this.sp > 5) { this.spark += dt * (s.drift ? 150 : 70); while (this.spark > 1) { this.spark--; trails.sparks(bx, s.y + .04, bz, s.yaw, 1, s.drift ? 4 : 2.6); } } if (go && w & WEAR.rainbow && this.sp > 2.5) trails.ribbon(this.info.pid, bx, s.y + .1, bz, s.yaw); else trails.stop(this.info.pid);
+  }
   private unpose() { const p = this.person; if (p && this.pose) { endPose(p); p.inner.rotation.set(0, 0, 0); p.inner.position.set(0, 0, 0); } this.pose = ''; }
-  private wheels(kind: string) { if ((this.veh?.kind ?? '') === kind) return; this.veh?.free(); this.veh = undefined; this.unpose(); if (kind) { this.veh = { kind, ...G.veh.spare(kind, kind === 'bike' ? '#3f6f8f' : '#7a3b2e') }; G.scene.add(this.veh.g); } }
+  /** The car this player drives, as drawn. */
+  get car() { return this.veh?.kind.startsWith('car:') ? { g: this.veh.g as THREE.Object3D, type: this.veh.kind.split(':')[1] } : null; }
+  private wheels(kind: string) { if ((this.veh?.kind ?? '') === kind) return; this.veh?.free(); this.veh = undefined; this.unpose(); if (kind) { const [k, type, pc] = kind.split(':'); this.veh = { kind, ...(k === 'car' ? G.veh.spare(type, CARS[type]?.paint ? PAINT[+pc] ?? PAINT[0] : '#ffffff') : G.veh.spare(kind.split('!')[0], kind === 'bike' ? '#3f6f8f' : kind === 'scooter!' ? PURPLE_PAINT : kind === 'scooter' ? LEMON_PAINT : '#7a3b2e')) }; G.scene.add(this.veh.g); } }
   update(dt: number, now: number) {
     const s = this.s = this.sample(now), p = this.person; if (!s) { if (p) p.root.visible = false; return; } const px = this.x, py = this.y, pz = this.z, far = Math.hypot(s.x - px, s.z - pz) > 14, c = G.cam.position; this.x = s.x; this.y = s.y; this.z = s.z; this.yaw = s.yaw; this.dist = Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z);
     this.sp = far ? 0 : lerp(this.sp, Math.hypot(s.x - px, s.z - pz) / dt, damp(10, dt)); this.vy = far ? 0 : lerp(this.vy, (s.y - py) / dt, damp(14, dt)); this.talk = s.talk ? .35 : this.talk - dt;
     if (this.taken) return; this.rayT -= dt; if (this.rayT < 0) { this.rayT = .3; const d = this.dist, ty = s.y + 1.5 - c.y, l = Math.hypot(s.x - c.x, ty, s.z - c.z); this.hid = d > 1.5 && d < 90 && !!G.phys.castRay(new G.R.Ray(c, { x: (s.x - c.x) / l, y: ty / l, z: (s.z - c.z) / l }), l - .6, true, undefined, grp(CG.CHAR, CG.TERRAIN | CG.BUILD)); }
     if (!p) return; p.stands(s.mode === 'foot' && s.ground && !s.wall && !s.flip); const R = p.root, ride = s.mode === 'board' || s.mode === 'scooter' || s.mode === 'bike', f = G.cam.getWorldDirection(N), back = (s.x - c.x) * f.x + (s.z - c.z) * f.z < -3; this.seen = R.visible = s.mode !== 'bus' && this.dist < 260 && !(back && this.dist > 12); p.setLod(this.dist < 14 ? 0 : this.dist < 45 ? 1 : 2);
     if (ride && s.drift && this.dist < 90) skids.wheels(this.info.pid, s.x, s.y, s.z, s.yaw); else skids.lift(this.info.pid);
-    if ((s.mode === 'sit') !== this.sitting) { this.sitting = !this.sitting; if (this.sitting) G.crowd.vacate(s.x, s.z); } this.wheels(ride ? s.mode : ''); if (this.veh) this.veh.g.visible = this.seen;
+    this.extras(dt, s);
+    if ((s.mode === 'sit') !== this.sitting) { this.sitting = !this.sitting; if (this.sitting) G.crowd.vacate(s.x, s.z); } this.wheels(ride ? s.mode + (s.mode === 'scooter' && (this.info.look.wear ?? 0) & WEAR.paint ? '!' : '') : s.mode === 'car' ? `car:${WIRE[s.car ?? 0] ?? 'hatch'}:${s.paint ?? 0}` : ''); if (this.veh) this.veh.g.visible = this.seen;
+    // in a car only the car shows, at the shared position
+    if (s.mode === 'transit' && s.car === 255) { const w = G.pizza.seat(this.info.pid); R.visible = this.seen; if (w) { R.position.copy(w.p); this.x = w.p.x; this.y = w.p.y; this.z = w.p.z; } else R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play('Idle_Loop', .2); p.update(dt); p.stands(false); return; }
+    if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
+    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); sitOn(p, this.veh.g, seat, G.t, this.sp); p.update(dt); } return; }
     if (this.puppet.has(now - DELAY, s.body)) { if (!this.puppet.on) this.unpose(); this.puppet.show(p, now - DELAY); p.stands(false); this.hold = 0; return; } this.puppet.stop();
     this.hold += dt; if (!this.seen) return; const slow = this.dist > 60 ? 3 : this.dist > 20 && !ride && s.mode !== 'fly' && !s.wall && !s.flip ? 2 : 1; if (++this.tick % slow) { if (!ride && s.mode !== 'fly') { R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); } return; } const step = Math.min(.2, this.hold); this.hold = 0;
     if (ride) {
       const t = this.st, v = this.veh!, b = G.veh.baked(s.mode), air = !s.ground; if (t.air > .35 && !air) t.land = 1; t.land = Math.max(0, (t.land ?? 0) - step / .42); t.air = air ? t.air + step : 0; t.speed = this.sp; t.lean = s.lean; t.trick = s.trick; t.pushing = s.push; t.vy = this.vy; t.t = G.t; t.pop = pop(air && this.vy > -3 ? t.air : 0); t.roll += this.sp * step / (b.ax?.[2] ?? .06);
-      v.g.position.set(s.x, s.y, s.z); v.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.wall) wallSeat(v.g, s.wall, s.push, N.set(Math.sin(s.wn), 0, Math.cos(s.wn)), s.wd); if (s.flip) { this.flip.a = s.flip; this.flip.apply(v.g, .85); } const m = v.g.children[0] as THREE.InstancedMesh; if (s.mode === 'board') { const q = s.trick, d = .09; m.rotation.set(-t.pop, 0, q); m.position.set(Math.sin(q) * d, d - Math.cos(q) * d, 0); }
-      const a = m.geometry.attributes.aRoll as THREE.InstancedBufferAttribute; a.array[0] = t.roll % WRAP; a.needsUpdate = true; p.play('Idle_Loop', .2); p.update(step); ridePose(p, s.mode, b, v.g, t); this.pose = 'ride';
+      v.g.position.set(s.x, s.y, s.z); v.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.wall) wallSeat(v.g, s.wall, s.push, N.set(Math.sin(s.wn), 0, Math.cos(s.wn)), s.wd); if (s.flip) { this.flip.a = s.flip; this.flip.apply(v.g, .85); } const m = v.g.children[0] as THREE.InstancedMesh; if (s.mode === 'board') { t.tk = s.tk ?? 0; t.tp = t.tk ? s.trick / (Math.PI * 2) : 0; t.goofy = !!s.goofy; t.crouch = 0; t.brake = 0; boardTrick(m, t); }
+      const a = m.geometry.attributes.aRoll as THREE.InstancedBufferAttribute; a.array[0] = t.roll % WRAP; a.needsUpdate = true; p.play('Idle_Loop', .2); p.update(step); if (s.mode === 'board') skatePose(p, b, v.g, t); else ridePose(p, s.mode, b, v.g, t); this.pose = 'ride';
     } else {
       R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play(s.mode === 'glide' ? 'Emote_Glide' : s.mode === 'fly' ? (G.royale?.on ? 'Emote_Skydive' : this.sp < 5 && G.mission?.s.rainier?.team.some(q => q.id === this.info.pid) ? 'Idle_Loop' : 'Fly_Loop') : s.clip, .2, s.rate || 1); p.update(step); G.royale?.remote(R, s.mode === 'glide', p);
       if (s.mode === 'fly') { if (this.pose) this.unpose(); const q = clamp(this.sp / 14, 0, 1) * 1.25; R.rotation.set(q, s.yaw, 0); R.position.set(s.x - Math.sin(q) * Math.sin(s.yaw), s.y + 1 - Math.cos(q), s.z - Math.sin(q) * Math.cos(s.yaw)); }
@@ -86,6 +107,6 @@ export class Others {
 }
 /** The player's own state, as others should see it. */
 export function readState(): State {
-  const P = G.player, v = G.veh.cur, w = P.wr, q = G.veh.rideState(), r = P.person.root.position, s: State = { t: G.net.now(), x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, clip: P.person.cur, rate: P.person.rate, mode: 'foot', ground: P.ground, talk: !!G.voice?.talking, busy: G.ui.blocking, away: document.hidden, drift: !!v?.marking, flip: 0, lean: 0, push: 0, trick: 0, pitch: 0, wall: 0, wn: 0, wd: 0, body: puppet() };
-  const rw = G.royale?.on ? G.royale.wire() : ''; if (rw) s.mode = rw; else if (G.duel?.hidden) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
+  const P = G.player, v = G.veh.cur, w = P.wr, q = G.veh.rideState(), r = P.person.root.position, s: State = { t: G.net.now(), x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, clip: P.person.cur, rate: P.person.rate, mode: 'foot', ground: P.ground, talk: !!G.voice?.talking, busy: G.ui.blocking, away: document.hidden, drift: !!v?.marking, flip: 0, lean: 0, push: 0, trick: 0, pitch: 0, wall: 0, wn: 0, wd: 0, body: puppet(), gear: !!(G.titan?.gear?.flying || G.titan?.air) };
+  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = G.transit?.wire() ?? G.pizza?.wire(); if (rw) s.mode = rw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
 }

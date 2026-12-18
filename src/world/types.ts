@@ -56,7 +56,8 @@ export function levels(b: BData, T: Terrain): { y0: number; fh: number; nf: numb
   let nf = Math.max(1, b.f);
   const mn = b.s === 'house' || b.s === 'panel' || b.s === 'brick' ? 2.55 : 3;
   while (nf > 1 && av / nf < mn) nf--;
-  const pref = b.s === 'industrial' || b.s === 'shed' ? 9 : 5.4;
+  // tall single rooms: sheds, sports halls and shops with high ceilings keep fewer, taller storeys
+  const pref = b.s === 'sport' ? 30 : b.s === 'industrial' || b.s === 'shed' ? 9 : b.s === 'store' ? 7.5 : 5.4;
   while (av / nf > pref) nf++;
   const fh = Math.max(st.bay > 20 ? 2.3 : 2.5, av / nf);
   return { y0, fh, nf, nb: Math.max(0, Math.round((y0 - b.g) / fh - .15)) };

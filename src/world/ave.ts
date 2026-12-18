@@ -1,4 +1,5 @@
 /** Builds the shop fronts, theatre marquees and street furniture of the Ave inside the chunk worker. What stands where is in avedata.ts. */
+import { atFront } from '../game/front/keep';
 import { Terrain, hash, pts, type BData, type ChunkData } from './types';
 import { Geo, Col, rgb, type V3 } from './geo';
 import { PLAIN, GLASS, SIGN, layer } from './spec';
@@ -57,6 +58,7 @@ export class Dresser {
   /** One shop: piers, a low wall, windows with a door, a sign band. */
   private shop(b: BData, f: Face, s: number, w: number, d: Shop, k: number) {
     const h = (n: number) => hash(b.i * 13 + k, n), gy = [-.5, 0, .5].map(t => this.gy(f, s + t * w)), y = Math.max(...gy), lo = Math.min(...gy) - .6, wall = rgb(d.g ?? '#3a3c3e'), trim = rgb(d.trim ?? '#26292c');
+    if (d.k === 'x') { this.bx(f, s, .05, lo, w, y + 4.05 - lo, .1, 'panel', shade(wall, .8)); return; }
     const H = Math.min(b.g + b.e - y - .1, b.f > 1 ? 3.75 : 4.1), top = y + H, sb = Math.min(.95, H * .25), gt = top - sb - .18, plain = d.k === 'l' || d.k === 'n';
     this.bx(f, s, .05, lo, w, top - lo, .1, 'panel', shade(wall, .8)); for (const e of [-1, 1]) this.bx(f, s + e * (w / 2 - .16), .16, lo, .32, top - lo, .3, 'plaster', wall);
     this.bx(f, s, .17, top - sb - .12, w, sb + .12, .28, 'plaster', plain ? wall : shade(wall, .92)); this.bx(f, s, .21, top - .06, w + .02, .14, .42, 'plaster', shade(wall, 1.12));
@@ -209,16 +211,17 @@ export function dress(d: ChunkData, cx: number, cz: number) {
   const x0 = cx * 128, z0 = cz * 128; if (x0 > -540 || x0 + 128 < -600 || z0 > 330 || z0 + 128 < -765) return;
   for (const r of d.r ?? []) { const p = r.p, n = p.length; if (!r.x && r.c === 'sec' && !r.o && onAve(p[0], p[1], 3) && Math.abs(p[n - 1] - p[1]) > Math.abs(p[n - 2] - p[0])) { r.w = HALF * 2; r.m = 1; } }
   const t = d.t ??= []; for (let i = 0; i < t.length; i += 5) if (onAve(t[i], t[i + 1], 10)) t[i + 3] = 0; // plane trees and locusts, no firs
+  for (let i = t.length - 5; i >= 0; i -= 5) if (atFront(t[i], t[i + 1], .6)) t.splice(i, 5);
   const mine = (x: number, z: number) => x >= x0 && x < x0 + 128 && z >= z0 && z < z0 + 128, cross = (z: number, m = 0) => CROSS.some(([c, w]) => Math.abs(z - c) < w + m), each = (step: number, shift: number, f: (z: number) => void) => { for (let i = Math.floor((z0 - shift) / step); i * step + shift < z0 + 128; i++) f(i * step + shift); };
-  const p = d.p = (d.p ?? []).filter(q => !onAve(q[1], q[2], 9) || q[0] !== 'lamp' && q[0] !== 'vending' && (q[0] !== 'streetlamp' || cross(q[2], 3)));
+  const p = d.p = (d.p ?? []).filter(q => !(q[0] !== 'busstop' && atFront(q[1], q[2], .4)) && (!onAve(q[1], q[2], 9) || q[0] !== 'lamp' && q[0] !== 'vending' && (q[0] !== 'streetlamp' || cross(q[2], 3))));
   for (const q of p) if (['busstop', 'bin', 'recycle', 'vending', 'hydrant', 'postbox', 'bikerack', 'bench'].includes(q[0]) && onAve(q[1], q[2], 11)) { const a = aveX(q[2]), s = q[1] > a ? 1 : -1, o = HALF + (q[0] === 'busstop' ? 1.5 : 1); if (Math.abs(q[1] - a) < o) q[1] = a + s * o; }
   const stop = (z: number, s: number, r: number) => p.some(q => q[0] === 'busstop' && Math.abs(q[2] - z) < r && (q[1] - aveX(z)) * s > 0), zeb = (d.r ?? []).filter(r => r.x && onAve(r.p[0], r.p[1], 9)).map(r => r.p[1]), clear = (x: number, z: number, r: number) => !p.some(q => Math.hypot(q[1] - x, q[2] - z) < r);
   const v = d.v = (d.v ?? []).filter(c => !onAve(c[0], c[1], 8)), DECK = [-63, -59.6, -56.2, -52.8];
   for (const s of [1, -1]) {
-    each(5.9, 0, z => { const x = aveX(z) + s * (HALF - 1.08); if (!mine(x, z) || z < -745 || z > 285 || cross(z, 3.5) || zeb.some(q => Math.abs(q - z) < 7) || stop(z, s, 11) || (s > 0 && DECK.some(q => Math.abs(q - z) < 5)) || hash(z * 10 | 0, s + 3) < .17) return; v.push([x, z, s > 0 ? Math.PI : 0]); });
-    each(29, s > 0 ? 0 : 14.5, z => { const x = aveX(z) + s * (HALF + .55); if (mine(x, z) && !cross(z, -2)) p.push(['avelamp', x, z, s > 0 ? -Math.PI / 2 : Math.PI / 2]); });
-    each(14.5, 7.2, z => { const x = aveX(z) + s * (HALF + .75); if (!mine(x, z) || cross(z, 1) || !clear(x, z, 2.6) || stop(z, s, 6) || hash(z | 0, s + 9) < .22) return; for (let i = 0; i < t.length; i += 5) if (Math.hypot(t[i] - x, t[i + 1] - z) < 8) return; t.push(x, z, 9.5 + hash(z | 0, 4) * 4, 0, 2.7 + hash(z | 0, 6) * .9); });
-    each(17, 3, z => { const x = aveX(z) + s * (HALF + 1.7 + hash(z | 0, 2) * .4); if (mine(x, z) && z < 120 && z > -700 && !cross(z, 4) && clear(x, z, 1.6) && hash(z | 0, s + 31) > .45) p.push([hash(z | 0, 8) > .5 ? 'aframe' : 'aframe2', x, z, hash(z | 0, 3) > .5 ? 0 : Math.PI]); });
+    each(5.9, 0, z => { const x = aveX(z) + s * (HALF - 1.08); if (!mine(x, z) || z < -745 || z > 285 || cross(z, 3.5) || zeb.some(q => Math.abs(q - z) < 7) || stop(z, s, 16) || (s > 0 && DECK.some(q => Math.abs(q - z) < 5)) || hash(z * 10 | 0, s + 3) < .17) return; v.push([x, z, s > 0 ? Math.PI : 0]); });
+    each(29, s > 0 ? 0 : 14.5, z => { const x = aveX(z) + s * (HALF + .55); if (mine(x, z) && !cross(z, -2) && !atFront(x, z, -.8)) p.push(['avelamp', x, z, s > 0 ? -Math.PI / 2 : Math.PI / 2]); });
+    each(14.5, 7.2, z => { const x = aveX(z) + s * (HALF + .75); if (!mine(x, z) || atFront(x, z, 1) || cross(z, 1) || !clear(x, z, 2.6) || stop(z, s, 6) || hash(z | 0, s + 9) < .22) return; for (let i = 0; i < t.length; i += 5) if (Math.hypot(t[i] - x, t[i + 1] - z) < 8) return; t.push(x, z, 9.5 + hash(z | 0, 4) * 4, 0, 2.7 + hash(z | 0, 6) * .9); });
+    each(17, 3, z => { const x = aveX(z) + s * (HALF + 1.7 + hash(z | 0, 2) * .4); if (mine(x, z) && !atFront(x, z, 1) && z < 120 && z > -700 && !cross(z, 4) && clear(x, z, 1.6) && hash(z | 0, s + 31) > .45) p.push([hash(z | 0, 8) > .5 ? 'aframe' : 'aframe2', x, z, hash(z | 0, 3) > .5 ? 0 : Math.PI]); });
   }
   for (const z of DECK) { const x = aveX(z) + HALF - .9; if (mine(x, z)) p.push(['redtable', x, z, 0]); } // tables outside Bulldog News stand on a deck in the kerb lane
 }

@@ -1,4 +1,4 @@
-/** S.S.: comes down when called, talks, flies the player anywhere on the map and does favors. Each favor is a short async script that moves him frame by frame. */
+/** Siddarth: comes down when called, talks, flies the player anywhere on the map and does favors. Each favor is a short async script that moves him frame by frame. */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, angDiff, clamp, damp, lerp } from '../core/ctx';
@@ -35,7 +35,7 @@ export class SS {
   init() {
     return this.load ??= (async () => {
       const h = await Hero.make(); this.fx = new FX(); h.addTo(G.scene); G.scene.add(this.fx.group); this.body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); this.col = G.phys.createCollider(G.R.ColliderDesc.capsule(.6, .3).setCollisionGroups(grp(CG.CHAR, 0xffff)), this.body); this.col.setEnabled(false);
-      h.root.rotation.order = 'YXZ'; h.root.position.copy(G.player.p).y -= 40; h.update(.016); await G.r.compileAsync(G.scene, G.cam).catch(() => undefined); h.visible = this.on; this.hero = h;
+      h.root.rotation.order = 'YXZ'; h.root.position.copy(G.player.p).y -= 40; h.update(.016); this.hero = h; /* stays drawn 40 m under the player until the loading screen has built its shaders: see start() in main.ts */
     })();
   }
 
@@ -64,7 +64,7 @@ export class SS {
 
   // ---------------- arriving and leaving
   /** The M key. */
-  async call() { if (G.royale?.no('S.S.')) return;
+  async call() { if (G.royale?.no('Siddarth')) return;
     const P = G.player; if (this.busy || this.flying || G.game.scene || G.ui.blocking) return; if (P.mode === 'busy') return;
     if (!this.hero) { await this.init(); if (this.busy || G.game.scene || G.ui.blocking) return; }
     if (this.on && this.dist() < 6) { void this.script(() => this.talk()); return; } if (this.on && this.dist() < 90) { void this.script(async () => { const s = this.spot(P.p.x, P.p.z, P.cy + Math.PI, 2.2, 8, this.eye()); if (s) await this.travel(s); await this.talk(); }); return; }
@@ -145,7 +145,7 @@ export class SS {
   /** Prompts while he is around. Returns true when nothing else may be offered. */
   prompts(L: { label: string; go: () => void; d: number; key?: 'ride' | 'use' }[]) {
     if (this.flying) { if (this.aloft && this.wantDown) { L.push({ label: 'Head back down', d: 0, go: () => this.wantDown?.(null) }, { label: 'Fly somewhere', d: 1, key: 'ride', go: () => void G.ui.pickPlace('Where to?', 'Fly').then(p => { if (p) this.wantDown?.(this.resolve(p)); }) }); } return true; }
-    if (this.on && !this.busy && this.dist() < 3 && Math.abs(this.pl.y - this.p.y) < 2) L.push({ label: 'Talk to S.S.', d: this.dist() - 1.4, go: () => void this.script(() => this.talk()) }); return false;
+    if (this.on && !this.busy && this.dist() < 3 && Math.abs(this.pl.y - this.p.y) < 2) L.push({ label: 'Talk to Siddarth', d: this.dist() - 1.4, go: () => void this.script(() => this.talk()) }); return false;
   }
   /** A point inside a building becomes its front door. */
   private resolve(p: Place): Place { const b = G.world.reg.find(r => r.named && Math.hypot(r.x - p.x, r.z - p.z) < Math.sqrt(r.area) * .5), d = b && (b.entrances.find(e => e.main) ?? b.entrances[0]); const l = b && d ? Math.hypot(d.x - b.x, d.z - b.z) || 1 : 1; return b && d ? { x: d.x + (d.x - b.x) / l * 2, z: d.z + (d.z - b.z) / l * 2, n: p.n === 'your pin' ? b.name : p.n } : p; }
@@ -155,17 +155,17 @@ export class SS {
   private async talk() {
     const h = this.hero!, U = G.ui; if (G.veh.cur) G.veh.leave(true); this.face3();
     for (; ;) {
-      h.go('stand', .35); const i = await U.choose('S.S.', ['Fly', 'View', 'Powers', G.net.on ? '' : 'Sky', 'Ask', this.follow ? 'Stay' : 'Follow', 'Bye']); let a: Ask | null = null;
+      h.go('stand', .35); const i = await U.choose('Siddarth', ['Fly', 'View', 'Powers', G.net.on ? '' : 'Sky', 'Ask', this.follow ? 'Stay' : 'Follow', 'Bye']); let a: Ask | null = null;
       if (i === 0) a = { do: 'fly' }; else if (i === 1) a = { do: 'up' }; else if (i === 5) a = { do: this.follow ? 'stay' : 'follow' }; else if (i === 6) a = { do: 'bye' };
       else if (i === 2) { const k = await U.choose('Show me…', ['Lift a car', 'Heat vision', 'Super speed', 'That landing again', 'A backflip', 'Dance', 'Never mind']); a = ([{ do: 'car' }, { do: 'laser' }, { do: 'lap' }, { do: 'land' }, { do: 'flip' }, { do: 'dance' }] as Ask[])[k] ?? null; if (!a) continue; }
       else if (i === 3) { const k = await U.choose('Change…', ['The weather', 'The time of day', 'Never mind']); if (k === 0) { const w = await U.choose('Make it…', ['Clear', 'Cloudy', 'Rain', 'Fog']); a = w < 0 ? null : { do: 'weather', w: (['clear', 'cloudy', 'rain', 'fog'] as const)[w] }; } else if (k === 1) { const w = await U.choose('Make it…', ['Morning', 'Noon', 'Sunset', 'Night']); a = w < 0 ? null : { do: 'time', t: (['morning', 'noon', 'sunset', 'night'] as const)[w] }; } if (!a) continue; }
-      else if (i === 4) { const t = await U.ask('Ask S.S. anything', 'Fly me to Suzzallo. Do a backflip. Why the lowercase s?'); if (!t) continue; a = understand(t, [...G.world.reg.filter(r => r.named && !G.world.outside(r.x, r.z)).flatMap(r => [r.name, ...r.aliases]), ...G.world.meta.places.filter(p => !G.world.outside(p.x, p.z)).map(p => p.n)].map(n => n.toLowerCase())); }
+      else if (i === 4) { const t = await U.ask('Ask Siddarth anything', 'Fly me to Suzzallo. Do a backflip. Why the lowercase s?'); if (!t) continue; a = understand(t, [...G.world.reg.filter(r => r.named && !G.world.outside(r.x, r.z)).flatMap(r => [r.name, ...r.aliases]), ...G.world.meta.places.filter(p => !G.world.outside(p.x, p.z)).map(p => p.n)].map(n => n.toLowerCase())); }
       if (!a) { h.go('stand', .4); return; } const r = a.do === 'say' ? a.t : await this.act(a); if (r) this.say(r); return;
     }
   }
   /** Does one thing. A returned line is spoken over his head. */
   private async act(a: Ask): Promise<string | undefined> {
-    const h = this.hero!, g = G.game, s = G.s, P = G.player, U = G.ui, me = (t: string) => { h.go('talk', .35); return U.dialogue(['them|' + t], 'S.S.'); };
+    const h = this.hero!, g = G.game, s = G.s, P = G.player, U = G.ui, me = (t: string) => { h.go('talk', .35); return U.dialogue(['them|' + t], 'Siddarth'); };
     if (G.net.on && (a.do === 'weather' || a.do === 'time')) return 'Everyone here shares one sky. I do not pick favorites. Ask me when you are alone.';
     switch (a.do) {
       case 'fly': { let p = a.place ? this.place(a.place) : null; if (!p) { const q = await U.pickPlace('Where to?', 'Fly'); if (!q) return 'Changed your mind? The sky is not going anywhere.'; p = this.resolve(q); } if (Math.hypot(p.x - P.p.x, p.z - P.p.z) < 18) return `${p.n === 'your pin' ? 'That' : p.n} is right there. I will not enable this.`; this.say(p.n === 'your pin' ? 'Hold on tight.' : `${p.n}. Hold on tight.`); await this.fly(p); return; }
@@ -183,7 +183,7 @@ export class SS {
 
   // ---------------- favors
   private async car() {
-    const c = G.veh.parkedNear(this.pl.x, this.pl.z, 60), h = this.hero!, P = G.player; if (!c) { await G.ui.dialogue(['them|No parked car within reach. Take me near a street and ask again.'], 'S.S.'); return; }
+    const c = G.veh.parkedNear(this.pl.x, this.pl.z, 60), h = this.hero!, P = G.player; if (!c) { await G.ui.dialogue(['them|No parked car within reach. Take me near a street and ask again.'], 'Siddarth'); return; }
     const C = CARS[c.type], lx = Math.cos(c.rot), lz = -Math.sin(c.rot), fits = [1, -1].map(k => new V(c.x + lx * k * (C.w / 2 + .75), 0, c.z + lz * k * (C.w / 2 + .75))).filter(q => !blockedAt(q.x, q.z)).sort((a, b) => a.distanceTo(this.pl) - b.distanceTo(this.pl)), at = fits[0]; if (!at) return; at.y = this.ground(at.x, at.z); this.say('That one. Nobody is in it. I looked.'); await this.travel(at); const face = Math.atan2(c.x - at.x, c.z - at.z); await this.run(.3, (_, dt) => { this.yaw += angDiff(this.yaw, face) * damp(14, dt); }); this.yaw = face; P.cy = Math.atan2(P.p.x - at.x, P.p.z - at.z); P.cp = .1;
     const m = rideMesh(C.b, C.paint ? PAINT[c.color] : '#ffffff'), y0 = G.world.T.at(c.x, c.z); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.position.set(c.x, y0, c.z); m.rotation.set(0, c.rot, 0); G.scene.add(m); const back = G.veh.takeParked(c); G.crowd.scare(at.x, at.z, 5, face); this.keep = { x: at.x, z: at.z, r: C.len * .62 }; this.shot(at, at.clone().setY(at.y + 1.75), [1.15, -1.15, .85, -.85, 1.5, -1.5, 2.1, -2.1].map(a => face + a), Math.max(6.4, C.len * 1.35), 1, 50); h.go('heave', .35); await this.run(.45); G.snd.hero('creak');
     const top = new V(at.x, at.y + 2.02 - .2, at.z), a = m.position.clone(); h.go('lift', 1.15); const path = async (T: number, f: (k: number) => number) => this.run(T, k => { const e = f(k), u = ease(clamp(e * 1.25, 0, 1)), w = ease(clamp((e - .25) / .75, 0, 1)); m.position.set(lerp(a.x, top.x, w), lerp(a.y, top.y, u), lerp(a.z, top.z, w)); m.rotation.z = Math.sin(e * Math.PI) * .14 * (Math.sin(c.rot - face) > 0 ? 1 : -1); }); await path(1.2, k => k); this.shout(3); this.say(`${C.name[0].toUpperCase() + C.name.slice(1)}. Warm-up weight.`);
@@ -214,7 +214,7 @@ export class SS {
   private shove() { if (this.p.y - h0(this.p) > 2.5) return; const f = (o: { x: number; z: number }) => { const dx = o.x - this.p.x, dz = o.z - this.p.z, d = Math.hypot(dx, dz); if (d < .75 && d > .01) { o.x += dx / d * (.75 - d) * .4; o.z += dz / d * (.75 - d) * .4; } }; const k = this.keep, g = k ? (o: { x: number; z: number }) => { f(o); const dx = o.x - k.x, dz = o.z - k.z, d = Math.hypot(dx, dz); if (d < k.r && d > .01) { o.x += dx / d * .06; o.z += dz / d * .06; } } : f; for (const n of G.crowd.list) if (n.on) g(n); for (const a of G.crowd.mass.list) if (a.on && !a.hid && a.far < 40) g(a); }
   /** What he does when nobody has asked for anything. */
   private free(dt: number) {
-    const h = this.hero!, P = G.player, d = this.dist(); if (!this.follow) { if (d > 150) { this.gone(); G.ui.toast(`S.S. took off. Press ${G.input.label('hero')} any time.`); return; } const a = angDiff(this.yaw, Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z)); if (d < 8 && Math.abs(a) > .9) this.still = 1; if (this.still > 0) { this.still -= dt; this.yaw += a * damp(5, dt); } if (d > 1 && h.pose !== 'stand' && h.pose !== 'arms') h.go('stand', .4); this.idle += dt; if (this.idle > 14) { this.idle = 0; h.go(h.pose === 'stand' ? 'arms' : 'stand', .7); } return; }
+    const h = this.hero!, P = G.player, d = this.dist(); if (!this.follow) { if (d > 150) { this.gone(); G.ui.toast(`Siddarth took off. Press ${G.input.label('hero')} any time.`); return; } const a = angDiff(this.yaw, Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z)); if (d < 8 && Math.abs(a) > .9) this.still = 1; if (this.still > 0) { this.still -= dt; this.yaw += a * damp(5, dt); } if (d > 1 && h.pose !== 'stand' && h.pose !== 'arms') h.go('stand', .4); this.idle += dt; if (this.idle > 14) { this.idle = 0; h.go(h.pose === 'stand' ? 'arms' : 'stand', .7); } return; }
     // following: floats at your shoulder, stands when you stop
     const sp = P.mode === 'vehicle' ? Math.abs(G.veh.cur?.speed ?? 0) : P.speed, yw = P.mode === 'vehicle' ? G.veh.cur?.yaw ?? P.yaw : P.yaw; this.bumpT = sp > .6 ? 1.4 : this.bumpT - dt; const go = this.bumpT > 0 || d > 5, side = P.mode === 'vehicle' ? 2.1 : 1.6, lead = (sp > .6 ? 1.7 : 0) + sp / 4.5, to = new V(P.p.x - Math.cos(yw) * side + Math.sin(yw) * lead, 0, P.p.z + Math.sin(yw) * side + Math.cos(yw) * lead);
     if (go) { const clear = this.sees(this.eye().setY(P.p.y + 1.6), to.clone().setY(P.p.y + 1.6)) && !blockedAt(to.x, to.z); to.y = clear ? Math.max(this.ground(to.x, to.z, P.p.y + 1.5), P.p.y - .5) + (sp > 5 ? 1.1 : .45) : P.p.y + 3.6; if (!clear) { to.x = P.p.x; to.z = P.p.z; } const k = damp(d > 12 ? 2.2 : 4.5, dt), m = to.sub(this.p).multiplyScalar(k), v = m.length() / dt; this.p.add(m); if (v > 1.5) { const a = v > 2 && sp > 1 ? yw : Math.atan2(m.x, m.z); this.yaw += angDiff(this.yaw, a) * damp(6, dt); } this.pitch = lerp(this.pitch, clamp((v - 1) / 9, 0, 1) * 1.25, damp(4, dt)); h.go(this.pitch > .62 ? 'fly' : 'hover', .45); }

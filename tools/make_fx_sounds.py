@@ -1,4 +1,4 @@
-"""Real recordings for the effects that used to be made from oscillators: the Red Square fall, S.S., UW Royale, the interface, chatter, the ambient beds and the fight sounds.
+"""Real recordings for the effects that used to be made from oscillators: the Red Square fall, Siddarth, UW Royale, the interface, chatter, the ambient beds and the fight sounds.
 Searches Freesound for CC0 recordings (preview quality), trims and levels them, writes them to public/assets/snd, and adds them to the sound list and the credits.
 usage: python -I tools/make_fx_sounds.py <cache dir> [--look] [name ...]   (needs numpy, imageio_ffmpeg; --look only prints what it would use)"""
 import sys, site; sys.path.append(site.getusersitepackages())
@@ -24,6 +24,8 @@ S = {
  'drone': ('deep rumble', 2, 4, 40, 10, .5, 0, []), 'impact_heavy': ('heavy impact', 3, .3, 4, 2.2, .8, 0, []), 'punch': ('punch', 3, .1, 1.5, .7, .6, 0, []),
  'erupt': ('volcano eruption', 1, 3, 60, 12, .8, 0, []), 'quake': ('volcano eruption', 1, 12, 120, 12, .6, 12, []), 'rock_break': ('rock falling', 3, .4, 7, 3, .8, 0, ['rock']), 'meteor': ('jet flyby', 2, 2, 14, 4, .5, 0, []),
  'pour': ('filling glass water', 2, 1, 12, 1.8, .6, 0, []), 'gulp': ('gulp', 3, .1, 1.5, .7, .7, 0, []), 'spill': ('water spill', 2, .3, 5, 1.6, .7, 0, []), 'geyser': ('water hose spray', 1, 2, 60, 5, .6, 0, []), 'plunge': ('big water splash', 2, .5, 6, 3, .8, 0, []),
+ 'clipper': ('hair clipper', 1, 4, 90, 4, .45, 4, []), 'snip': ('scissors cutting', 3, .1, 4, .7, .6, 0, []), 'spray': ('aerosol spray', 2, .4, 6, 1.4, .45, 0, []),
+ 'ref_whistle': ('referee whistle', 2, .4, 4, 1.4, .5, 0, []), 'kick': ('ball kick', 2, .1, 2, .8, .7, 0, []), 'catch': ('ball catch', 2, .1, 2, .6, .6, 0, []), 'drumline': ('drumline', 1, 4, 60, 8, .5, 0, []), 'stadium': ('stadium crowd', 1, 15, 240, 20, .55, 20, []),
  'crowd_ooh': ('crowd gasp', 2, .8, 6, 3.2, .6, 0, []), 'crowd_cheer': ('crowd cheer', 2, 2, 10, 5.5, .6, 0, []),
 }
 # Beats cut to exactly four bars, so they loop in time with the mog battle (130 beats a minute) and the dance (120).

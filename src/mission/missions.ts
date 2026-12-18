@@ -19,7 +19,7 @@ export class SideMissions {
   /** The clock of a mission played alone. It stands still while the game is paused. */
   private clock = Date.now();
   get mine(): Kind | null { return KINDS.find(k => this.s[k]?.team.some(p => p.id === this.id)) ?? null; }
-  /** Flying with S.S.'s powers. */
+  /** Flying with Siddarth's powers. */
   get flying() { return this.rainier.flying; }
   /** In a scene or in the air. */
   get air() { return this.rainier.busy; }

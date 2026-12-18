@@ -11,8 +11,8 @@ const nodes = (p: Person): THREE.Object3D[] => [p.root, p.inner, ...BONES.map(b 
 
 /** True while the player's body is doing something the movement updates cannot describe. */
 export function puppet() {
-  const P = G.player, r = P.person.root; if (G.royale.on || G.duel?.hidden || G.mission?.flying || (!r.visible && !P.first) || Math.abs(r.position.x) > 2400 || Math.abs(r.position.z) > 2400) return false;
-  return G.rag.down || G.game.scene || G.mog.on || G.undead.on || (P.mode === 'busy' && !G.chess.on);
+  const P = G.player, r = P.person.root; if (G.royale.on || G.duel?.hidden || G.foot?.on || G.mission?.flying || (!r.visible && !P.first) || Math.abs(r.position.x) > 2400 || Math.abs(r.position.z) > 2400) return false;
+  return G.rag.down || G.game.scene || G.mog.on || G.undead.on || (P.mode === 'busy' && !G.chess.on && !G.pizza?.perch);
 }
 export function packPose(p: Person, t: number): ArrayBuffer {
   const b = new ArrayBuffer(POSE), v = new DataView(b), N = nodes(p); v.setFloat64(0, t, true); [p.root, p.inner, N[2]].forEach((n, i) => { v.setFloat32(8 + i * 12, n.position.x, true); v.setFloat32(12 + i * 12, n.position.y, true); v.setFloat32(16 + i * 12, n.position.z, true); });

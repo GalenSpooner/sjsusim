@@ -124,7 +124,7 @@ export class UWRoyale {
   get air() { return this.ph === 'bus' || this.ph === 'sky' || this.ph === 'glide'; }
   /** Holds the player still: cutscene, slipped on a peel, jammed vault. */
   get hold() { return this.on && (this.ph === 'show' || this.stun > 0); }
-  /** Says no to things that would spoil a match, such as flying with S.S. True means it said no. */
+  /** Says no to things that would spoil a match, such as flying with Siddarth. True means it said no. */
   no(what: string) { if (G.titan?.on) { G.ui.toast(`${what} is off during the Tumbling`, 'warn'); return true; } if (!this.on || this.ph === 'lobby' || this.ph === 'done' || this.ph === 'off') return false; G.ui.toast(`${what} is off during UW Royale`, 'warn'); return true; }
   /** Name for an id: you, another player, or a bot. */
   name(id: string) { return id === this.id ? (G.s.name || 'You') : this.bots.find(b => b.id === id)?.n ?? G.net.members.get(id)?.name ?? 'Someone'; }

@@ -1,7 +1,7 @@
 // Everything a browser sends is checked here before the server uses it.
 import { RegExpMatcher, TextCensor, englishDataset, englishRecommendedTransformers, asteriskCensorStrategy, DataSet } from 'obscenity';
 
-export const CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ', NAME_MAX = 16, CHAT_MAX = 140, STATE = 28;
+export const CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ', PRIVATE_LEN = 6, NAME_MAX = 16, CHAT_MAX = 140, STATE = 28;
 const opts = d => ({ ...d.build(), ...englishRecommendedTransformers });
 // Names are held to a stricter standard than chat: chat only hides slurs and sexual violence.
 const strict = new RegExpMatcher(opts(englishDataset)), bad = new Set(['nigger', 'faggot', 'fag', 'retard', 'kike', 'chink', 'tranny', 'spic', 'rape', 'dyke', 'paki', 'negro', 'abo', 'coon', 'wetback', 'gook', 'incest', 'pedophile', 'beaner']);
@@ -11,13 +11,14 @@ const plain = (v, n) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\p
 export const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const cleanName = v => { const s = plain(v, NAME_MAX); return s && !strict.hasMatch(s) ? s : `Dawg ${100 + Math.floor(Math.random() * 900)}`; };
 export const cleanChat = v => { const s = plain(v, CHAT_MAX); return s && censor.applyTo(s, slurs.getAllMatches(s)); };
-export const cleanCode = v => { const s = typeof v === 'string' ? v.trim().toUpperCase() : ''; return s.length === 4 && [...s].every(c => CODE.includes(c)) ? s : null; };
+/** Open campuses have four letter codes. Private ones have six, so they cannot be found by guessing. */
+export const cleanCode = v => { const s = typeof v === 'string' ? v.trim().toUpperCase() : ''; return (s.length === 4 || s.length === PRIVATE_LEN) && [...s].every(c => CODE.includes(c)) ? s : null; };
 export const cleanToken = v => typeof v === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(v) ? v : null;
 const num = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d, hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
 /** A character: shape, clothes, hair and colors. Anything odd falls back to a default. */
 export function cleanLook(v) {
   const o = isObj(v) ? v : {}, r = { shape: ['f0', 'f1', 'm0', 'm1'].includes(o.shape) ? o.shape : 'f0', outfit: Math.floor(num(o.outfit, 0, 40, 0)), hair: Math.floor(num(o.hair, -1, 40, 0)), skin: Math.floor(num(o.skin, 0, 12, 0)), h: num(o.h, .88, 1.1, 1) };
-  for (const k of ['tint', 'pant', 'hairTint']) { const c = hex(o[k]); if (c) r[k] = c; } return r;
+  for (const k of ['tint', 'pant', 'hairTint']) { const c = hex(o[k]); if (c) r[k] = c; } const w = Math.floor(num(o.wear, 0, 1023, 0)); if (w) r.wear = w; if (typeof o.cut === 'string' && o.cut.length === 640 && /^[A-Za-z0-9+/]+$/.test(o.cut)) r.cut = o.cut; /* a haircut: src/npc/cut.ts */ /* clothes over clothes, trails and the pet: bits from src/game/gear.ts */ return r;
 }
 /** One movement update: 28 bytes, with a position that has to be somewhere on the map. */
 export function cleanState(b) {
@@ -32,5 +33,10 @@ export function cleanPose(b, now) {
 /** Token bucket: allows short bursts, then a steady rate. */
 export class Bucket {
   constructor(rate, burst) { this.rate = rate; this.burst = burst; this.left = burst; this.last = Date.now(); }
-  take(n = 1) { const t = Date.now(); this.left = Math.min(this.burst, this.left + (t - this.last) / 1000 * this.rate); this.last = t; if (this.left < n) return false; this.left -= n; return true; }
+  fill() { const t = Date.now(); this.left = Math.min(this.burst, this.left + (t - this.last) / 1000 * this.rate); this.last = t; return this.left; }
+  take(n = 1) { if (this.fill() < n) return false; this.left -= n; return true; }
+  /** Room for n more, without using it. */
+  can(n = 1) { return this.fill() >= n; }
+  /** Back to a full bucket: nothing to remember about this sender. */
+  get idle() { return this.fill() >= this.burst; }
 }

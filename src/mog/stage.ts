@@ -27,9 +27,9 @@ export class Stage {
   scores(y: number, t: number) { const Y = this.h * .845, d = 250 * this.k; for (const [v, c, s] of [[y, YOU, -1], [t, THEM, 1]] as const) this.text(String(Math.round(v)), this.w / 2 + s * d, Y, 54, c); this.text('vs', this.w / 2, Y, 24, '#fff'); }
   timer(k: number) { const g = this.g, w = 300 * this.k, x = this.w / 2 - w / 2, y = this.h * .795; g.fillStyle = '#0007'; g.fillRect(x, y, w, 4 * this.k); g.fillStyle = '#fff'; g.fillRect(x, y, w * clamp(1 - k, 0, 1), 4 * this.k); }
   /** Round 1: upright tongue gauge. */
-  gauge(m: number, z: number, hw: number, hot: number) {
+  gauge(m: number, z: number, hw: number, hot: number, lab: [string, string] = ['roof', 'floor']) {
     const g = this.g, k = this.k, H = 430 * k, W = 46 * k, x = this.w * .735, y = this.h / 2 - H / 2, Y = (v: number) => y + H * (1 - v); g.fillStyle = '#120a26c8'; g.beginPath(); g.roundRect(x - 7 * k, y - 7 * k, W + 14 * k, H + 14 * k, 12 * k); g.fill(); g.fillStyle = YOU; g.globalAlpha = .55 + .45 * hot; g.fillRect(x, Y(z + hw), W, H * hw * 2); g.globalAlpha = 1;
-    const my = Y(m), r = 17 * k; g.fillStyle = hot > .5 ? '#fff' : THEM; g.shadowColor = '#000'; g.shadowBlur = 10; g.beginPath(); g.roundRect(x - 16 * k, my - r * .55, W + 32 * k, r * 1.1, r * .5); g.fill(); g.shadowBlur = 0; this.text('roof', x + W + 24 * k, y + 8 * k, 19, '#fff', 'left', true, 650); this.text('floor', x + W + 24 * k, y + H - 8 * k, 19, '#fff', 'left', true, 650);
+    const my = Y(m), r = 17 * k; g.fillStyle = hot > .5 ? '#fff' : THEM; g.shadowColor = '#000'; g.shadowBlur = 10; g.beginPath(); g.roundRect(x - 16 * k, my - r * .55, W + 32 * k, r * 1.1, r * .5); g.fill(); g.shadowBlur = 0; this.text(lab[0], x + W + 24 * k, y + 8 * k, 19, '#fff', 'left', true, 650); this.text(lab[1], x + W + 24 * k, y + H - 8 * k, 19, '#fff', 'left', true, 650);
   }
   /** Round 2: a ring that closes on the target. */
   ring(k: number, x: number, y: number, ok = 0) { const g = this.g, r = 46 * this.k; g.lineWidth = 7 * this.k; g.strokeStyle = ok > 0 ? YOU : ok < 0 ? THEM : '#fff'; g.globalAlpha = 1; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); if (k > 0) { g.lineWidth = 5 * this.k; g.strokeStyle = YOU; g.globalAlpha = clamp((1 - k) * 2.4, 0, 1); g.beginPath(); g.arc(x, y, r * (1 + k * 3), 0, 7); g.stroke(); g.globalAlpha = 1; } }

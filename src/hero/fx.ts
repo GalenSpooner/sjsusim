@@ -1,4 +1,4 @@
-/** Dust, cracked ground, shock ring, gold streak and eye beams for S.S. Everything is created once and reused. */
+/** Dust, cracked ground, shock ring, gold streak and eye beams for Siddarth. Everything is created once and reused. */
 import * as THREE from 'three';
 import { G } from '../core/ctx';
 import { hash } from '../world/types';

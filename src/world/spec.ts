@@ -37,6 +37,8 @@ export const STYLES:Record<string,Style>={
  pier:S(5.2,2.7,.02,9,3,1,.22,0,'brick',0,'#8f8f8b','#9d9c97'),
  finhall:S(1.45,.82,.3,2.6,1,1,.4,1,'concrete',0,'#4b4641','#b9b4a6'),
  patch:S(2.5,1.2,.7,1.9,1,1,.12,0,'panel',0,'#2b2d2f','#93583a'),
+ /** Sports halls (Hec Ed, the pool): one tall storey of brick with big arched windows high up. */
+ sport:S(9,5,9,5.5,1,1,.35,1,'brick',0,'#2f3437','#c2b9a6'),
 };
 export const SID=Object.keys(STYLES);
 export const PLAIN=100,GLASS=90,SIGN=92;

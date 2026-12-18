@@ -4,6 +4,7 @@ import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta
 import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
 import { STYLES, SID, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
+import { atFront } from '../game/front/keep';
 import { campusLooks, extrasOf, sideOf } from './campus';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
@@ -86,7 +87,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       }
       else if (bs === 'panel' && L > 7 && !hole && seed > .35) { // balconies
         const n = bays(sw, L); for (let f = 1; f < floors; f++) for (let k = 1; k < n; k += 3) {
-          const px = ax + (bx - ax) * (k + .5) / n, pz = az + (bz - az) * (k + .5) / n, yy = y + f * fh; g.set(P('concrete'), [150, 150, 148]); g.box(px + nx * .65, yy - .14, pz + nz * .65, 2.3, .16, 1.3, ux, uz, true);
+          const px = ax + (bx - ax) * (k + .5) / n, pz = az + (bz - az) * (k + .5) / n, yy = y + f * fh; if (f < 3 && atFront(px + nx, pz + nz, 1)) continue; g.set(P('concrete'), [150, 150, 148]); g.box(px + nx * .65, yy - .14, pz + nz * .65, 2.3, .16, 1.3, ux, uz, true);
           g.set(P('metal'), [52, 56, 60]); for (const [o, w2, d2] of [[1.27, 2.3, .04]] as const) { g.box(px + nx * o, yy + .95, pz + nz * o, w2, .06, d2, ux, uz, true); g.box(px + nx * o, yy + .1, pz + nz * o, w2, .04, d2, ux, uz, true); } for (let e = -4; e <= 4; e++) g.box(px + ux * e * .28 + nx * 1.27, yy, pz + uz * e * .28 + nz * 1.27, .03, 1, .03, ux, uz);
         }
       }
@@ -283,7 +284,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
 interface Photo { d: Uint8ClampedArray; n: number; x: number; z: number; s: number }
 let land: Promise<{ ph: Photo[]; roads: Map<string, RData[]> }> | null = null;
 const openLand = () => land ??= (async () => {
-  const one = async (f: string, x: number, z: number, s: number): Promise<Photo> => { const b = await createImageBitmap(await (await fetch(`${base}data/photo_${f}.jpg`)).blob(), { resizeWidth: 1024, resizeHeight: 1024 }), c = new OffscreenCanvas(1024, 1024).getContext('2d')!; c.drawImage(b, 0, 0); b.close(); return { d: c.getImageData(0, 0, 1024, 1024).data, n: 1024, x, z, s }; };
+  const one = async (f: string, x: number, z: number, s: number): Promise<Photo> => { const b = await createImageBitmap(await (await fetch(import.meta.env.DEV ? `${base}data/photo_${f}.jpg` : `${base}data/photo_${f}.webp`)).blob(), { resizeWidth: 1024, resizeHeight: 1024 }), c = new OffscreenCanvas(1024, 1024).getContext('2d')!; c.drawImage(b, 0, 0); b.close(); return { d: c.getImageData(0, 0, 1024, 1024).data, n: 1024, x, z, s }; };
   const rn = T.far.j.rn, [ph, w] = await Promise.all([Promise.all([one('r', rn.x, rn.z, rn.s), one('c', 0, 0, 80000), one('d', 0, 0, 260000)]), fetch(`${base}data/roads_wide.json`).then(r => r.json()) as Promise<{ e: [number, number, number[], number, number, string, number, number][] }>]), roads = new Map<string, RData[]>();
   for (const e of w.e) { const p = e[2]; for (let i = 0; i + 3 < p.length; i += 2) { const [ax, az, bx, bz] = [p[i], p[i + 1], p[i + 2], p[i + 3]], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 40)), seen = new Set<string>(); for (let k = 0; k <= n; k++) for (const [ox, oz] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) seen.add(Math.floor((ax + (bx - ax) * k / n + ox) / CH) + '_' + Math.floor((az + (bz - az) * k / n + oz) / CH)); for (const k of seen) (roads.get(k) ?? roads.set(k, []).get(k)!).push({ k: 'A', c: e[5], w: e[4], la: e[7], ...(e[6] ? { o: 1 } : {}), p: [ax, az, bx, bz] } as RData); } }
   return { ph, roads };
@@ -326,5 +327,5 @@ onmessage = async (e: MessageEvent) => {
   if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd)); base = e.data.base; aveSign = e.data.aveSign; return; }
   const q = e.data as GenReq;
   try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
-  catch (err) { post({ id: q.id, error: String(err) + (err as Error).stack }); }
+  catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }
 };

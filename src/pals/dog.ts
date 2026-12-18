@@ -1,6 +1,6 @@
 /** Husk's body: fur, collar, recorded poses for sitting and tricks, and legs worked out step by step for walking, trotting and galloping. Built by tools/husk_mesh.mjs and tools/husk_coat.py. */
 import * as THREE from 'three';
-import { gltf } from '../core/assets';
+import { gltf } from '../core/assets'; import { small } from '../core/small';
 import { angDiff, clamp, damp, lerp } from '../core/ctx';
 import { limb, turnWorld } from '../npc/pose';
 
@@ -38,7 +38,7 @@ export class DogBody {
 
   static async make() {
     const d = new DogBody(), T = new THREE.TextureLoader(), tx = (n: string, c: boolean) => { const t = T.load(`assets/models/${n}.webp`); if (c) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; }, f = await gltf.loadAsync('assets/models/husk.glb'), M = coat(tx('husk', true), tx('husk_fur', false)), ms: THREE.SkinnedMesh[] = [];
-    d.inner = f.scene; d.inner.scale.setScalar(CM); d.root.add(d.inner); f.scene.traverse(o => { if ((o as THREE.Bone).isBone) d.b[o.name] = o; if ((o as THREE.SkinnedMesh).isSkinnedMesh) ms.push(o as THREE.SkinnedMesh); });
+    d.inner = f.scene; d.inner.scale.setScalar(CM); d.root.add(d.inner); small(d.root); f.scene.traverse(o => { if ((o as THREE.Bone).isBone) d.b[o.name] = o; if ((o as THREE.SkinnedMesh).isSkinnedMesh) ms.push(o as THREE.SkinnedMesh); });
     const sk = ms[0].skeleton; sk.bones.forEach((b, i) => { const m = sk.boneInverses[i].clone().invert(), p = new V(), q = new Q(), s = new V(); m.decompose(p, q, s); d.rest[b.name] = { p: p.multiplyScalar(CM), q }; });
     for (const m of ms) { m.frustumCulled = false; m.receiveShadow = true; if (m.name.startsWith('fur')) { const g0 = m.geometry, g = new THREE.InstancedBufferGeometry(); g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.instanceCount = SHELLS; g.setAttribute('aS', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, i) => (i + 1) / SHELLS), 1)); m.geometry = g; m.material = M.fur; d.furMesh = m; } else { m.material = M.skin; m.castShadow = true; d.collar(m); } }
     d.mixer = new THREE.AnimationMixer(f.scene); for (const c of f.animations) d.acts[c.name] = d.mixer.clipAction(c); d.acts.standing.play(); d.mouth.position.copy(new V(0, .606, .578).divideScalar(CM).applyMatrix4(sk.boneInverses[sk.bones.findIndex(b => b.name === 'jaw')])); d.mouth.scale.setScalar(1 / CM); d.b.jaw.add(d.mouth); return d;

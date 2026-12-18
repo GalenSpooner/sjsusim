@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Person } from '../npc/chars';
 import type { Baked } from '../core/assets';
 import { aim, grip, lean, limb } from '../npc/pose';
-export interface RideState { roll: number; lean: number; speed: number; pushing: number; air: number; trick: number; t: number; vy?: number; land?: number; pop?: number }
+export interface RideState { roll: number; lean: number; speed: number; pushing: number; air: number; trick: number; t: number; vy?: number; land?: number; pop?: number; /** Skateboard only, see skate.ts: crouching for a pop, dragging the tail, trick number and how far through it, stance. */ crouch?: number; brake?: number; tk?: number; tp?: number; goofy?: boolean }
 interface Fit { grip?: THREE.Vector3; pedL?: [number, number]; pedR?: [number, number]; ck?: [number, number]; deck: number; dx: number; seat?: THREE.Vector3 }
 /** The crank turns at 0.4 of the wheel, so both are back at their start only after five turns of the wheel. */
 export const WRAP = Math.PI * 10;
@@ -20,11 +20,17 @@ export function fit(kind: string, b: Baked): Fit {
 const T = new V(), P = new V(), side = new V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), E = new THREE.Euler(), mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (t: number) => t * t * (3 - 2 * t);
 /** The mixer skips bones whose clip value did not change, so last frame's offsets are removed before new ones are added. */
 const memo = new WeakMap<THREE.Object3D, { base: THREE.Quaternion; posed: THREE.Quaternion }>();
-function unpose(pr: Person) { for (const k in pr.bones) { const b = pr.bones[k], m = memo.get(b); if (!m) memo.set(b, { base: b.quaternion.clone(), posed: new THREE.Quaternion(9, 9, 9, 9) }); else { if (b.quaternion.equals(m.posed)) b.quaternion.copy(m.base); m.base.copy(b.quaternion); } } }
+export function unpose(pr: Person) { for (const k in pr.bones) { const b = pr.bones[k], m = memo.get(b); if (!m) memo.set(b, { base: b.quaternion.clone(), posed: new THREE.Quaternion(9, 9, 9, 9) }); else { if (b.quaternion.equals(m.posed)) b.quaternion.copy(m.base); m.base.copy(b.quaternion); } } }
+/** Marks the current bone rotations as this frame's pose, so unpose can take them off next frame. */
+export function keepPose(pr: Person) { for (const k in pr.bones) memo.get(pr.bones[k])!.posed.copy(pr.bones[k].quaternion); }
 /** Gives the skeleton back to the clips when the rider gets off. */
 export function endPose(pr: Person) { unpose(pr); for (const k in pr.bones) memo.delete(pr.bones[k]); }
 /** Bends the arms on top of whatever clip is playing. f gets the bones. Undo with endPose. */
 export function armPose(pr: Person, f: (B: Person['bones']) => void) { unpose(pr); pr.root.updateWorldMatrix(true, true); f(pr.bones); for (const b in pr.bones) memo.get(pr.bones[b])!.posed.copy(pr.bones[b].quaternion); }
+/** Puts one or both hands at points in the world, on top of whatever clip is playing. out: how far the elbows stick out, down: how far they hang. curl closes the fingers. Undo with endPose. */
+export function handsAt(pr: Person, at: { l?: THREE.Vector3; r?: THREE.Vector3 }, out = .5, down = 1, curl = .6, more?: (B: Person['bones']) => void) {
+  armPose(pr, B => { more?.(B); const y = pr.root.rotation.y, f = new V(Math.sin(y), 0, Math.cos(y)), l = new V(f.z, 0, -f.x); for (const [s, m] of [['l', 1], ['r', -1]] as const) { const t = at[s]; if (!t) continue; limb(B['upperarm_' + s], B['lowerarm_' + s], B['hand_' + s], t.clone(), new V(0, -down, 0).addScaledVector(l, m * out).addScaledVector(f, -.4)); if (curl) grip(pr, s, curl); } });
+}
 /** Both hands under a tray in front of the chest. */
 export function holdTray(pr: Person) {
   armPose(pr, B => { const r = pr.root, y = r.rotation.y, h = pr.look.h ?? 1, f = new V(Math.sin(y), 0, Math.cos(y)), l = new V(f.z, 0, -f.x); for (const [s, m] of [['l', 1], ['r', -1]] as const) limb(B['upperarm_' + s], B['lowerarm_' + s], B['hand_' + s], r.position.clone().addScaledVector(f, .36).addScaledVector(l, m * .19).setY(r.position.y + 1.07 * h), new V(0, -1, 0).addScaledVector(l, m * .5).addScaledVector(f, -.4)); });
@@ -63,7 +69,7 @@ export function wallPose(pr: Person, side_: number, k: number, n: THREE.Vector3,
 export function wallSeat(g: THREE.Object3D, side_: number, k: number, n: THREE.Vector3, d: number) { const e = ss(Math.min(1, k)); g.rotation.z += side_ * 1.25 * e; g.position.addScaledVector(n, -(d - .03) * e); g.position.y += .7 * e; }
 /** How far the tail is kicked down after an ollie starts, in radians. */
 export const pop = (air: number) => air > 0 && air < .34 ? .55 * Math.sin((air / .34) ** .7 * Math.PI) : 0;
-/** Call after the mixer has updated. g is the vehicle's object in the scene. */
+/** Bikes and scooters; skateboards are posed by skatePose in skate.ts. Call after the mixer has updated. g is the vehicle's object in the scene. */
 export function ridePose(pr: Person, kind: string, b: Baked, g: THREE.Object3D, s: RideState) {
   unpose(pr); const f = fit(kind, b), B = pr.bones, it = pr.inner, root = pr.root, sc = it.scale.y; g.updateWorldMatrix(true, false); root.position.copy(g.position); root.quaternion.copy(g.quaternion); it.rotation.set(0, 0, 0); it.position.set(0, 0, 0); root.updateWorldMatrix(true, true);
   const gq = g.getWorldQuaternion(new THREE.Quaternion()), W = (x: number, y: number, z: number) => g.localToWorld(T.set(x, y, z)), D = (x: number, y: number, z: number) => P.set(x, y, z).applyQuaternion(gq), flat = { l: B.foot_l.getWorldQuaternion(new THREE.Quaternion()), r: B.foot_r.getWorldQuaternion(new THREE.Quaternion()) }, rootInv = root.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -80,20 +86,6 @@ export function ridePose(pr: Person, kind: string, b: Baked, g: THREE.Object3D, 
     lean(pr, 'spine_01', .1 + s.speed * .008, .12); lean(pr, 'spine_02', .06, .1); lean(pr, 'neck_01', -.06, .06); lean(pr, 'Head', -.06, .05);
     foot('l', f.dx + .045, f.deck, .08, .16, 0, .42, 1); foot('r', f.dx - .045, f.deck, -.27, -.6, 0, -.6, 1);
     const st = -s.lean * .25; hand('l', f.grip!.x, f.grip!.y + .045, f.grip!.z - .085 + st * .1, .75, -.75, -.35, -.05, -.3, 1); hand('r', -f.grip!.x, f.grip!.y + .045, f.grip!.z - .085 - st * .1, .75, -.75, -.35, -.05, -.3, 1);
-  } else {
-    const vy = s.vy ?? -5, up = s.air > 0 ? ss(Math.min(1, s.air / .13)) : 0, turn = (s.trick % 6.2832) / 6.2832, spin = Math.sin(turn * Math.PI) ** .6, hit = Math.sin((s.land ?? 0) ** 1.5 * Math.PI) * .16, kick = s.pop ?? 0, al = Math.abs(s.lean), quick = Math.min(1, s.speed / 9);
-    const ph = s.pushing > 0 && !up ? s.pushing % 1 : 0, pu = ph > 0 ? ss(Math.min(1, Math.min(ph, 1 - ph) / .16)) : 0;
-    // cr: how far the hips drop. Knees come up to the chest at the top of a jump, and the legs reach down again before landing
-    const tuck = up * Math.max(.1 + .17 * (1 - Math.min(1, Math.abs(vy) / 4.5)), spin * .26), lift = up * spin * .2, cr = mix(.07 + quick * .07 + al * .22, .13, pu) + hit + tuck, yaw = mix(1.02, .12, pu), bend = cr * (1 - pu);
-    it.rotation.y = yaw; it.position.set(s.lean * -.1 - bend * .16, f.deck - cr + up * .03, mix(-.02, .1, pu)); root.updateWorldMatrix(false, true);
-    lean(pr, 'pelvis', bend * .55 + pu * .16); lean(pr, 'spine_01', .04 + pu * .2 + bend * .25, -yaw * .12, -s.lean * .25); lean(pr, 'spine_02', .03 + pu * .12 + bend * .2, -yaw * .16); lean(pr, 'neck_01', -bend * .35 - pu * .18, -yaw * .28); lean(pr, 'Head', -.03 - bend * .3 - pu * .2, -yaw * .38);
-    foot('l', 0, f.deck + lift + Math.sin(kick) * .21, .2, mix(.95, .12, pu), -kick * .5, mix(.8, .12, pu), mix(.6, 1, pu));
-    let x = 0, y = f.deck + lift - Math.sin(kick) * .1, z = -.22, pt = 0; if (ph > 0) { const ax = -.2, a = .26, b = -.6; if (ph < .24) { const k = ss(ph / .24); x = ax * k; y = mix(f.deck, 0, k) + Math.sin(k * Math.PI) * .07; z = mix(-.22, a, k); } else if (ph < .62) { const k = (ph - .24) / .38; x = ax; z = mix(a, b, k); pt = Math.max(0, k - .45) * 1.5; y = Math.sin(pt) * .1; } else { const k = ss((ph - .62) / .38); x = ax * (1 - k); y = mix(.073, f.deck, k) + Math.sin(k * Math.PI) * .16; z = mix(b, -.22, k); pt = .83 * (1 - k); } }
-    foot('r', x, y, z, mix(1.3, .08, pu), pt, mix(.95, -.12, pu), mix(.1, 1, pu));
-    // arms hang loose and low, open up for balance when fast, turning or airborne, and swing against the pushing leg
-    const open = Math.min(1, quick * .3 + al * 1.4 + up * .8 + hit * 3), sw = Math.sin(s.t * 1.9) * .012, sh = it.position.y - f.deck, st = Math.sin((ph - .08) * 6.2832) * pu;
-    hand('l', mix(mix(.2, .24, open), .3, pu), .88 + sh * .9 + open * .22 + sw + pu * .04, mix(mix(.3, .52, open), .16 - st * .3, pu), .5, -.6, -.5, .05, mix(-1, -.35, open), mix(.35, 1, open), .25);
-    hand('r', mix(mix(.06, -.02, open), -.3, pu), .88 + sh * .9 + open * .2 - sw + pu * .04, mix(mix(-.32, -.54, open), .1 + st * .3, pu), .5, -.6, mix(-.4, -.5, pu), -.05, mix(-1, -.4, open), mix(-.3, -1, open) * (1 - pu) + pu * .4, .25);
   }
   for (const k in B) memo.get(B[k])!.posed.copy(B[k].quaternion);
 }

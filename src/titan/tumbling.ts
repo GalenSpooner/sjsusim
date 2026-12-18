@@ -197,7 +197,7 @@ export class Tumbling {
     const ox = -280, stop = (dt: number) => { tick(dt); };
     // the team arrives
     hero.visible = true; hero.go('fly', .1); const h0 = at(60, 90, 90), h1 = at(ox + 60, 78, 16); this.shot(at(ox + 260, 80, 150), at(ox, 60, 0), 55);
-    await this.line('S.S.', 'I’ve got this one.', 2.4, (k, dt) => { hero.root.position.lerpVectors(h0, h1, k * k * (3 - 2 * k)); hero.root.rotation.set(0, -Math.PI / 2 - .2, 0); hero.update(dt); this.cam!.t.lerpVectors(hero.root.position, at(ox, 65, 0), k); stop(dt); });
+    await this.line('Siddarth', 'I’ve got this one.', 2.4, (k, dt) => { hero.root.position.lerpVectors(h0, h1, k * k * (3 - 2 * k)); hero.root.rotation.set(0, -Math.PI / 2 - .2, 0); hero.update(dt); this.cam!.t.lerpVectors(hero.root.position, at(ox, 65, 0), k); stop(dt); });
     dog.root.visible = true; dog.root.scale.setScalar(1); dog.root.position.copy(at(ox + 55, -2, -28)); dog.root.rotation.set(0, -Math.PI / 2 + .4, 0); this.shot(at(ox + 120, 26, 10), at(ox + 30, 22, -14), 55);
     await this.line('Husk', 'Woof!', 2.4, (k, dt) => { dog.root.scale.setScalar(1 + 34 * k * k); dog.speed = 0; dog.wag = 1; dog.jaw = k < .6 ? 1 : .3; stop(dt); hero.update(dt); });
     const bp = bob.person.root; bob.visible = true; for (const c of bob.clasps) c.visible = false; bp.position.copy(at(ox + 50, -4, 30)); bp.rotation.y = -Math.PI / 2 - .3; bob.person.play('Dance_Loop');

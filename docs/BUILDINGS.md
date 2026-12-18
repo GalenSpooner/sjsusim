@@ -2,7 +2,7 @@
 
 Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for every building. Facade type and wall colour were checked separately:
 
-## Compared with a public photo (82)
+## Compared with a public photo (89)
 - Alder Hall
 - Allen Library
 - Anderson Hall
@@ -10,6 +10,7 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Architecture Hall
 - Art Building
 - Bagley Hall
+- Baseball Grandstand
 - Benson Hall
 - Bill & Melinda Gates Center
 - Burke Museum of Natural History and Culture
@@ -21,10 +22,13 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Commodore-Duchess Apartments
 - Communications Building
 - Condon Hall
+- Conibear Shellhouse
 - Dempsey Hall
+- Dempsey Indoor
 - Denny Hall
 - Electrical and Computer Engineering Building
 - Elm Hall
+- Fleet Services
 - Founders Hall
 - Gerberding Hall
 - Gould Hall
@@ -59,6 +63,7 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - More Hall
 - Music Building
 - NanoES Building
+- Nordstrom Tennis Center
 - Oak Hall
 - Ocean Sciences Building
 - Odegaard Undergraduate Library
@@ -66,6 +71,7 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Padelford Hall
 - Parrington Hall
 - Paul G. Allen Center
+- Pavilion Pool
 - Physics / Astronomy Building
 - Physics / Astronomy Tower
 - Physics/Astronomy Auditorium
@@ -82,6 +88,7 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Thomson Hall
 - University of Washington Club
 - University of Washington Medical Center - Montlake
+- University of Washington Plant Services Building
 - University of Washington Tower
 - William H. Foege Genome Sciences Building
 - William H. Gates Hall
@@ -91,7 +98,7 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - George F. Russell Jr. Hall
 - wǝɫǝbʔaltxʷ – Intellectual House
 
-## Automatic style only, not checked (121)
+## Automatic style only, not checked (114)
 - 4545 Building
 - A
 - Aerodynamics Laboratory
@@ -100,7 +107,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Atmospheric Sciences-Geophysics Building
 - B
 - Bank of America Executive Education Center
-- Baseball Grandstand
 - Bloedel Hall
 - Bowman Building
 - Brooklyn Trail Building
@@ -113,7 +119,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Clark Hall
 - Clifton Aparments
 - Community Design Center
-- Conibear Shellhouse
 - Conibear Shellhouse Annex
 - Corp Yard Container 19
 - Corp Yard Container 28
@@ -121,7 +126,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Cyclotron Building
 - Cyclotron Shop
 - D
-- Dempsey Indoor
 - E
 - E18 Solar Canopy
 - Eagleson Hall
@@ -132,7 +136,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Ethnic Cultural Center
 - Ethnic Cultural Theater
 - Fisheries Research and Teaching
-- Fleet Services
 - Floyd and Delores Jones Playhouse
 - Fluke Hall
 - Gatehouse 2
@@ -163,7 +166,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - M
 - Marine Studies Building
 - N28
-- Nordstrom Tennis Center
 - North Physics Laboratory
 - Northlake Building
 - Ocean Research Building #2
@@ -174,7 +176,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - Oliver Hall
 - Paccar Bike House
 - Padelford Parking Garage
-- Pavilion Pool
 - Plant Operations Annex 3
 - Plant Operations Annex 4
 - Plant Operations Annex 6
@@ -202,7 +203,6 @@ Footprints and heights come from OpenStreetMap, Seattle GIS and USGS lidar for e
 - University of Washington Center for Anxiety and Trauma Stress
 - University of Washington Ceramic and Metal Arts Building
 - University of Washington Drama Scene Shop
-- University of Washington Plant Services Building
 - University of Washington Police Department
 - University of Washington Power Plant
 - University of Washington West Campus Utility Plant

@@ -1,16 +1,21 @@
 /** The connection to the game server: getting a seat, keeping it through dropouts, and sending where the player is. */
+import type { TossMsg } from '../../server/toss.js';
 import { io, type Socket } from 'socket.io-client';
 import { G } from '../core/ctx';
 import type { Look } from '../npc/chars';
 import { pack, unpack, SIZE, type State } from './proto';
 import { packPose, puppet } from './puppet';
+import type { FootMsg, FootState } from '../../server/football.js';
+import type { BarberMsg, Seat as Chair } from '../../server/barber.js';
+import type { PizzaMsg, Run } from '../../server/pizza.js';
+import type { KitchenRow, KitchenView } from '../../server/kitchen.js';
 import type { RaceState } from '../../server/race.js';
 import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
-interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
+interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
 type No = { ok: false; err: string; pos?: number };
 export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
@@ -20,13 +25,14 @@ const WHY: Record<string, string> = { none: 'Code not found', full: 'Campus full
 export const why = (e: string) => WHY[e] ?? WHY.server;
 
 export class Net {
-  sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; ice: RTCIceServer[] = []; members = new Map<string, Info>(); /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
+  sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; ice: RTCIceServer[] = []; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
   /** Bob and Husk as last heard, for when they load after the seat was taken. */ pals: PalState | null = null; /** Side missions as last heard, for the same reason. */ mis: MissionState | null = null;
+  /** Races, pizza runs, the football match and the kitchens as last heard. The seat is taken while the game is still loading, so whatever arrives before those exist is kept here and handed over by caughtUp(). */ private held: { race?: RaceState; runs?: Run[]; foot?: FootState | null; kits?: KitchenRow[] } = {};
   private skew = 0; private skewSet = false; private every = 1 / 12; private sendT = 0; private pingT = 0; private still = 0; private last = ''; private poseT = 0; private token = ''; private waiting?: (s: Seat) => void; private onQueue?: (pos: number) => void;
   /** The server's clock in ms. */
   now() { return Date.now() + this.skew; }
   /** A link such as /ABCD, or ?join=ABCD, asks for a certain campus. */
-  static invite() { const m = location.pathname.match(/\/([A-Za-z]{4})$/) ?? location.search.match(/[?&]join=([A-Za-z]{4})\b/); return m ? m[1].toUpperCase() : ''; }
+  static invite() { const m = location.pathname.match(/\/([A-Za-z]{6}|[A-Za-z]{4})$/) ?? location.search.match(/[?&]join=([A-Za-z]{6}|[A-Za-z]{4})\b/); return m ? m[1].toUpperCase() : ''; }
   link() { return `${HOST || location.origin}/${this.code}`; }
   private dial(): Promise<boolean> {
     if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000 }); this.wire(this.sock); } else this.sock.connect();
@@ -47,9 +53,11 @@ export class Net {
   private forget() { this.token = ''; try { sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } }
   private seat(s: Seat) {
     const moved = this.code !== s.code || this.pid !== s.pid; if (moved) { G.others?.clear(); G.voice?.reset(); } Object.assign(this, { on: true, lost: false, pid: s.pid, code: s.code, open: s.open, max: s.max, name: s.name, ice: s.ice, token: s.token, every: 1 / s.tick, last: '' }); this.sync(s.now, 0); try { sessionStorage.setItem(KEY, JSON.stringify({ t: s.token, c: s.code })); } catch { /* storage blocked: a reload gets a new seat */ }
-    this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); this.snap(s.snap); G.race?.sync(s.race); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather();
+    this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); this.snap(s.snap); this.held = { race: s.race, runs: s.pizza, foot: s.foot, kits: s.kits }; this.caughtUp(); this.barber = s.barber ?? []; G.barber?.sync({ ch: this.barber }); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather();
   }
-  private drop() { G.duel?.lost(); this.on = this.lost = false; this.code = this.pid = ''; this.members.clear(); G.others?.clear(); G.voice?.reset(); G.race?.sync(null); G.pals?.sync(null); this.mis = null; G.mission?.sync(null); this.mode = 'hang'; this.roy = null; G.royale?.sync(null); G.ui?.netChanged(); }
+  /** Gives the game the state it may have missed while loading. */
+  caughtUp() { const h = this.held; if (!this.on) return; if (h.race) G.race?.sync(h.race); G.pizza?.sync({ runs: h.runs ?? [] }); G.foot?.sync({ g: h.foot ?? null }); G.kitchen?.reset(h.kits ?? []); }
+  private drop() { G.duel?.lost(); this.on = this.lost = false; this.code = this.pid = ''; this.members.clear(); G.others?.clear(); G.voice?.reset(); G.race?.sync(null); G.pizza?.sync(null); G.barber?.sync(null); G.foot?.sync(null); G.kitchen?.reset([]); G.pals?.sync(null); this.mis = null; G.mission?.sync(null); this.mode = 'hang'; this.roy = null; G.royale?.sync(null); G.ui?.netChanged(); }
   private sync(now: number, rtt: number) { const k = now + rtt / 2 - Date.now(); this.skew = this.skewSet ? this.skew + (k - this.skew) * .3 : k; this.skewSet = true; }
   private wire(s: Socket) {
     s.on('disconnect', () => { if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
@@ -57,14 +65,14 @@ export class Net {
       if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
       if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
     });
-    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
-    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : 'Joined from another window', 'warn'); s.disconnect(); });
+    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
+    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });
     s.on('out', (d: { pid: string }) => { const m = this.members.get(d.pid); this.members.delete(d.pid); G.others?.sync(); G.voice?.gone(d.pid); if (m) G.ui?.say(null, `${m.name} left.`); G.ui?.netChanged(); });
     s.on('look', (d: { pid: string; look: Look; name?: string }) => { const m = this.members.get(d.pid); if (m) { m.look = d.look; m.name = d.name ?? m.name; G.others?.relook(m); } });
     s.on('chat', (d: { pid: string; t: string }) => { const m = this.members.get(d.pid); if (!m || G.others?.blocked.has(d.pid)) return; G.ui?.say(m, d.t); G.others?.bubble(d.pid, d.t); });
-    s.on('race', (d: RaceState) => G.race?.sync(d)); s.on('pals', (d: PalState) => { this.pals = d; G.pals?.sync(d); }); s.on('mis', (d: MissionState) => { this.mis = d; G.mission?.sync(d); }); s.on('misb', (d: { from: string; b: [number, number, number] | null }) => G.mission?.beamOf(d.from, d.b)); s.on('palp', (d: number[]) => G.pals?.recv(d)); s.on('pala', (d: { from: string; a: string }) => G.pals?.acted(d.a, d.from)); s.on('duel', (d: { op: string; id: string }) => G.duel?.recv(d));
+    s.on('toss', (d: TossMsg) => G.carry?.recv(d)); s.on('foot', (d: FootMsg) => { this.held.foot = d.g; G.foot?.sync(d); }); s.on('fs', (d: ArrayBuffer) => G.foot?.snap(d)); s.on('kit', (d: KitchenView) => G.kitchen?.sync(d)); s.on('kits', (d: KitchenRow[]) => { this.held.kits = d; if (G.kitchen) G.kitchen.rows = d; }); s.on('kitp', (d: { p: string; m: number[] }) => G.kitchen?.moved(d)); s.on('barber', (d: BarberMsg) => { this.barber = d.ch; G.barber?.sync(d); }); s.on('snip', (d: { i: number; d: ArrayBuffer }) => G.barber?.snips(d)); s.on('pizza', (d: PizzaMsg) => { this.held.runs = d.runs; G.pizza?.sync(d); }); s.on('race', (d: RaceState) => { this.held.race = d; G.race?.sync(d); }); s.on('pals', (d: PalState) => { this.pals = d; G.pals?.sync(d); }); s.on('mis', (d: MissionState) => { this.mis = d; G.mission?.sync(d); }); s.on('misb', (d: { from: string; b: [number, number, number] | null }) => G.mission?.beamOf(d.from, d.b)); s.on('palp', (d: number[]) => G.pals?.recv(d)); s.on('pala', (d: { from: string; a: string }) => G.pals?.acted(d.a, d.from)); s.on('duel', (d: { op: string; id: string }) => G.duel?.recv(d));
     s.on('roy', (d: RoyaleState) => { this.roy = d; G.royale?.sync(d); }); s.on('sab', (d: { from: string; k: Sab; to: string | null; x: number; z: number }) => G.royale?.onSab(d));
     s.on('pz', (d: { from: string; b: ArrayBuffer }) => G.others?.map.get(d.from)?.puppet.feed(d.b)); s.on('s', (b: ArrayBuffer) => this.snap(b)); s.on('rtc', (d: { from: string; d: Record<string, unknown> }) => void G.voice?.signal(d.from, d.d)); s.on('vr', (d: { from: string; b: ArrayBuffer }) => G.voice?.relay(d.from, d.b));
   }
@@ -81,6 +89,8 @@ export class Net {
   async pal(d: Record<string, unknown>): Promise<boolean> { const r = await this.ask<{ ok: boolean }>('pal', d); return !!r.ok; }
   chat(t: string) { t = t.trim(); if (t && this.on) this.sock?.emit('chat', { t }); }
   look(l: Look) { if (this.on) this.sock?.emit('look', { look: l }); }
+  /** Tells the server about a teleport before it happens, so the jump is not taken for cheating. */
+  tp(x: number, y: number, z: number) { if (this.on && !this.lost) this.sock?.emit('tp', { x, y, z }); }
   emit(ev: string, d: unknown) { if (this.on && !this.lost) this.sock?.emit(ev, d); }
   /** Sends the player's state a dozen times a second, or once a second while nothing changes. */
   update(dt: number, read: () => State) {

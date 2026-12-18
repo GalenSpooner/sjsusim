@@ -1,4 +1,4 @@
-"""Builds S.S., the flying hero, from MakeHuman CC0 data: one muscular body cut into skin, suit, gloves, boots and belt, plus scalp hair lengths and cape anchors.
+"""Builds Siddarth, the flying hero, from MakeHuman CC0 data: one muscular body cut into skin, suit, gloves, boots and belt, plus scalp hair lengths and cape anchors.
 env CH = cache dir. Output: public/assets/chars/ss.glb, s_ss.webp. Shares the rig of tools/chargen.py."""
 import itertools, os, sys
 import scipy.ndimage as nd

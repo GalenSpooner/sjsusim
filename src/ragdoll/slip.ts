@@ -5,12 +5,12 @@ import { G, clamp, damp, lerp } from '../core/ctx';
 import { CG, grp } from '../world/world';
 import { Doll, type Rags } from './ragdoll';
 
-const V = THREE.Vector3, CHANCE = .3, EVERY = 5, REST = 8, HIGH = 4.4, FLY = 2.5, SPINS = 3;
+const V = THREE.Vector3, CHANCE = .05, EVERY = 60, AWAY = 10, HIGH = 4.4, FLY = 2.5, SPINS = 3;
 type Ph = 'skid' | 'fly' | 'slam' | 'bounce' | 'drama' | 'up';
 
 export class Slip {
   private ph: Ph = 'skid'; private t = 0; private age = 0; on = false;
-  /** Seconds until the dice are rolled again. */ private next = 2;
+  /** Seconds until the dice are rolled, and seconds spent off the square. */ private next = 2; private gone = 0;
   private pos = new V(); private yaw = 0; private speed = 0; private doll?: Doll; private first = false; private bounced = false; private vy = 0; private beat = 0;
   private shake = 0; private ang = 0; private eye = new V(); private look = new V(); private fov = 62; private fresh = true;
   private drops?: THREE.Points; private dv = new Float32Array(900); private di = 0; private wet = 0;
@@ -22,16 +22,16 @@ export class Slip {
     const P = G.player.p, c = G.world.chunkOf(P.x, P.z); if (!c || P.x < -345 || P.x > -225 || P.z < 145 || P.z > 290 || P.y > G.world.T.at(P.x, P.z) + 1) return false;
     return Math.hypot(P.x + 286, P.z - 219) < 46 || (c.data.a ?? []).some(a => a.k === 'B' && inside(P.x, P.z, a.p));
   }
-  /** While it rains, the dice are rolled every few seconds for anyone in the square: walking, running, riding or just standing there. */
+  /** While it rains, the dice are rolled once each time someone crosses the square, and once a minute for anyone who stays: walking, running, riding or just standing there. */
   private watch(dt: number) {
-    const P = G.player, ride = P.mode === 'vehicle';
+    const P = G.player, ride = P.mode === 'vehicle'; if (this.onSquare()) this.gone = 0; else if ((this.gone += dt) > AWAY) this.next = 2;
     if (P.rag || (!ride && (P.mode !== 'foot' || !P.ground)) || !this.free() || G.world.sky.cur.rain <= .2 || !this.onSquare()) return;
     if ((this.next -= dt) > 0) return; this.next = EVERY; if (Math.random() < CHANCE) this.start();
   }
 
   start() {
     const P = G.player; if (this.on || this.rags.down || (P.mode !== 'foot' && P.mode !== 'vehicle')) return false; if (G.veh.cur) G.veh.leave(true);
-    this.on = true; this.next = REST; this.pos.copy(P.p); this.yaw = P.yaw; this.speed = clamp(P.speed, 3.5, 6.5); this.first = P.first; P.first = false; P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', 0);
+    this.on = true; this.next = EVERY; this.pos.copy(P.p); this.yaw = P.yaw; this.speed = clamp(P.speed, 3.5, 6.5); this.first = P.first; P.first = false; P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', 0);
     this.ang = G.player.cy; this.fresh = true; this.age = 0; G.ui.show(false); this.go('skid'); return true;
   }
   private go(ph: Ph) { this.ph = ph; this.t = 0; this.beat = 0; }

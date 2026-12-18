@@ -35,9 +35,11 @@
   "photo": 1
  },
  "Clarence S. \"Hec\" Edmundson Pavilion": {
-  "s": "brickmod",
-  "c": "#9a7058",
-  "photo": 1
+  "s": "sport",
+  "c": "#9a6450",
+  "photo": 1,
+  "rc": "#6d7275",
+  "f": 1
  },
  "Husky Union Building": {
   "s": "gothic",
@@ -424,6 +426,195 @@
  "#4099": {
   "s": "darkglass",
   "c": "#3a4046",
+  "photo": 1
+ },
+ "Dempsey Indoor": {
+  "s": "shed",
+  "c": "#d9dcdc",
+  "rc": "#e4e6e4",
+  "f": 1,
+  "photo": 1
+ },
+ "Nordstrom Tennis Center": {
+  "s": "shed",
+  "c": "#b9bcbd",
+  "rc": "#d6d8d6",
+  "f": 1,
+  "photo": 1
+ },
+ "Pavilion Pool": {
+  "s": "sport",
+  "c": "#9a6450",
+  "rc": "#6d7275",
+  "f": 1,
+  "photo": 1
+ },
+ "Conibear Shellhouse": {
+  "s": "glass",
+  "c": "#c8ccc9",
+  "rc": "#8f9496",
+  "f": 2,
+  "photo": 1
+ },
+ "Baseball Grandstand": {
+  "s": "concrete",
+  "c": "#b9b6ae",
+  "rc": "#4b2e83",
+  "f": 1,
+  "photo": 1
+ },
+ "#33": {
+  "s": "store",
+  "c": "#cfc7b8",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#241": {
+  "s": "store",
+  "c": "#5d6468",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#227": {
+  "s": "store",
+  "c": "#8d4f3c",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#4095": {
+  "s": "store",
+  "c": "#b8a98f",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#34": {
+  "s": "store",
+  "c": "#6f4539",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#4150": {
+  "s": "store",
+  "c": "#d8d2c4",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#228": {
+  "s": "store",
+  "c": "#7b4436",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#35": {
+  "s": "store",
+  "c": "#9aa39a",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#232": {
+  "s": "store",
+  "c": "#a5624a",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#240": {
+  "s": "store",
+  "c": "#cfc7b8",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#4088": {
+  "s": "store",
+  "c": "#5d6468",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#4089": {
+  "s": "store",
+  "c": "#8d4f3c",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#233": {
+  "s": "store",
+  "c": "#b8a98f",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#3841": {
+  "s": "store",
+  "c": "#6f4539",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#234": {
+  "s": "store",
+  "c": "#d8d2c4",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#3905": {
+  "s": "store",
+  "c": "#7b4436",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#230": {
+  "s": "store",
+  "c": "#9aa39a",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#239": {
+  "s": "store",
+  "c": "#a5624a",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#236": {
+  "s": "store",
+  "c": "#cfc7b8",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#231": {
+  "s": "store",
+  "c": "#5d6468",
+  "rc": "#dcdcd6",
+  "f": 1,
+  "photo": 1
+ },
+ "#32": {
+  "s": "store",
+  "c": "#8d4f3c",
+  "rc": "#dcdcd6",
+  "f": 2,
+  "photo": 1
+ },
+ "#243": {
+  "s": "store",
+  "c": "#b8a98f",
+  "rc": "#dcdcd6",
+  "f": 1,
   "photo": 1
  }
 }

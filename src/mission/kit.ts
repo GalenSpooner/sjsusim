@@ -23,7 +23,7 @@ export class Stage {
   /** Shows the line that belongs to this moment. L: [from, to, who, text]. */
   lines(t: number, L: [number, number, string, string][]) {
     if (!this.on) return; const l = L.find(q => t >= q[0] && t < q[1]), k = l ? l[2] + l[3] : ''; if (k === this.said) return; this.said = k; this.cap.hidden = !l; if (!l) return;
-    const b = document.createElement('b'); b.textContent = l[2]; this.cap.replaceChildren(b, l[3]); G.snd.voice(l[2] === 'S.S.' ? .62 : .85, l[3].length);
+    const b = document.createElement('b'); b.textContent = l[2]; this.cap.replaceChildren(b, l[3]); G.snd.voice(l[2] === 'Siddarth' ? .62 : .85, l[3].length);
   }
   camera(dt: number) {
     this.shake = Math.max(0, this.shake - dt * .9); if (!this.on || !this.cam) return false; const c = G.cam, s = this.shake; c.position.copy(this.cam.p); c.up.set(0, 1, 0); c.lookAt(this.cam.t); if (Math.abs(c.fov - this.cam.fov) > .01) { c.fov = this.cam.fov; c.updateProjectionMatrix(); }

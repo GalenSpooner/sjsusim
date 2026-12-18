@@ -124,7 +124,7 @@ export class Gubby {
     else if (t < 7.75) { st.shot(from(8, .5, 4), q.clone().add(new V(0, 1, 0)), 50); st.shake = Math.max(st.shake, .25); } else if (t < 10.2) st.shot(q.clone().addScaledVector(new V(POOL.z - a.z, 0, a.x - POOL.x).normalize(), 15).add(new V(0, 5, 0)), q.clone(), 52);
     else if (t < 13) st.shot(new V(POOL.x + 4, POOL.y + 2.1, POOL.z - 33), new V(q.x, Math.max(POOL.y + 2.5, q.y), q.z), 44); else st.shot(new V(POOL.x + 2.4 - part(t, 13, 16) * .6, POOL.y + 1.7, POOL.z - 3.4), new V(POOL.x, POOL.y + .1, POOL.z), 42);
     st.lines(t, [[.3, 2.6, 'Gubby', 'Finally.'], [5.4, 6.8, 'Gubby', 'Uh oh.'], [13.2, 15.6, 'Gubby', 'Much better.']]); st.tick(t);
-    if (t >= 16 && st.live) { st.close(); if (this.paid !== this.s!.seed) { this.paid = this.s!.seed; const c = G.s.stats; c.gubby = (c.gubby ?? 0) + 1; const won = c.gubby === 1 ? 200 : 60; G.s.followers += won; G.snd.roy('fanfare'); G.ui.banner('Gubby is full', `+${won} followers`); void G.game.save(); } }
+    if (t >= 16 && st.live) { st.close(); if (this.paid !== this.s!.seed) { this.paid = this.s!.seed; const c = G.s.stats; c.gubby = (c.gubby ?? 0) + 1; const won = G.econ.reward('gubby', '', "Gubby's 20 Cups"); G.snd.roy('fanfare'); G.ui.banner('Gubby is full', `+$${won.money} and ${won.xp} XP`); void G.game.save(); } }
   }
   /** Cup to mouth and back. k: 0 on the knee, 1 drinking. */
   private drink(p: Person, f: THREE.Vector3, side: THREE.Vector3, k: number) {

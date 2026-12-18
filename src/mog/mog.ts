@@ -12,6 +12,8 @@ import { RIVALS, ROUNDS, rankOf, type Rival } from './cast';
 import { Face } from './face';
 import { Stage, THEM, YOU } from './stage';
 
+/** Three different rounds for a battle from a seed, so both players in a match get the same ones. A rival's favourite rounds come up more. */
+function pickRounds(seed: number, fav: number[] = []) { let s = seed >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const pool = ROUNDS.map((_, i) => i).flatMap(i => fav.includes(i) ? [i, i, i] : [i]), out: number[] = []; while (out.length < 3) { const i = pool[Math.floor(r() * pool.length)]; if (!out.includes(i)) out.push(i); } return out; }
 const V = THREE.Vector3, C = { x: -287, z: 238 }, BEAT = 60 / 130, ease = (k: number) => k * k * (3 - 2 * k), rnd = (a: number, b: number) => a + Math.random() * (b - a), pick = <T,>(l: readonly T[]) => l[(Math.random() * l.length) | 0], gauss = (a: number, s: number) => Math.exp(-a * a / (2 * s * s));
 /** One of the two people in the ring. s is the side of the ring along z: the player stands on +1 and faces -z. */
 interface Side { p: Person; f: Face; s: 1 | -1; gap: number; turn: THREE.Vector3; now: THREE.Vector3; base: THREE.Quaternion; set: THREE.Quaternion; w: number; c: THREE.Vector3 }
@@ -21,7 +23,7 @@ interface Score { n: string; y: number; t: number }
 export class Mog {
   on = false; /** Set when the player asks to walk out. */ leave = false; /** Time of day on screen while the film runs. */ hour = 19; fx = { dof: 0, focus: 1, mono: 0, punch: 0 };
   private slow = 1; private st?: Stage; private boom?: FX; private jobs: { f: (dt: number) => boolean; ok: () => void }[] = []; private fast = false; private skippable = false; private gone = false; private told = false;
-  /** The battle against another player, when there is one. */ private mt?: Match; private oppLeft = false; private rem: (again: boolean) => void = () => { }; private me!: Side; private it!: Side; private npc!: Npc; private r!: Rival; private bar = .5; private lv = { y: 0, t: 0 };
+  /** The battle against another player, when there is one. */ private mt?: Match; /** This battle's three rounds (indexes into ROUNDS) and which one is on. */ private order = [0, 1, 2]; private rn = 0; private oppLeft = false; private rem: (again: boolean) => void = () => { }; private me!: Side; private it!: Side; private npc!: Npc; private r!: Rival; private bar = .5; private lv = { y: 0, t: 0 };
   private look: (t: number, c: Cam) => void = () => { }; private ct = 0; private c: Cam = { p: new V(), l: new V(), fov: 40, roll: 0, dof: 0, focus: 1 }; private shake = 0; private key = new V(-1, .9, .25); private keyTo = this.key.clone(); private want = { mono: 0, punch: 0 }; private draw: () => void = () => { }; private grab?: () => void;
   private get live() { return !G.ui.blocking || G.ui.top === 'mog'; }
   /** Speed of the people on screen. */
@@ -33,7 +35,7 @@ export class Mog {
   place() { for (const r of RIVALS) G.crowd.setActor({ id: r.id, name: r.n, look: r.look, x: r.x, z: r.z, yaw: Math.atan2(C.x - r.x, C.z - r.z), anim: r.anim }); }
   async talk(n: Npc) {
     const r = this.rival(n.actor)!, i = RIVALS.indexOf(r), won = this.wins(r), before = RIVALS[i - 1]; if (!G.s.met.includes(r.id)) { G.s.met.push(r.id); }
-    if (before && !this.wins(before)) { await G.ui.dialogue([i === 3 ? 'them|I have a waiting list. You are not on it.' : 'them|I don’t know you. Nobody here knows you.', `*|Beat ${before.n} first.`], r.n, undefined, r.tag); return; }
+    if (before && !this.wins(before)) { await G.ui.dialogue([r.id === 'mog_thorne' ? 'them|I have a waiting list. You are not on it.' : 'them|I don’t know you. Nobody here knows you.', `*|Beat ${before.n} first.`], r.n, undefined, r.tag); return; }
     for (; ;) {
       const k = await G.ui.dialogue(won ? r.again : r.hello, r.n, ['Mog battle', 'How does this work?', 'Walk away'], r.tag);
       if (k === 1) { await G.ui.dialogue(['*|Three rounds: jawline, eye contact, and the angle. Each one is scored from 0 to 100.', '*|The better face pulls the aura bar. Fill it and they are mogged on the spot. Empty it and you are.', '*|If nobody is mogged after three rounds, whoever holds more aura wins.', '*|Win and you get aura. Lose and you drop up to 25. Walking out counts as a loss.'], r.n, undefined, r.tag); continue; }
@@ -113,11 +115,11 @@ export class Mog {
   /** One battle from the fade out to the fade in. Resolves to true when the player wants a rematch. */
   private async battle(r: Rival, n: Npc): Promise<boolean> {
     const P = G.player, ui = G.ui, was = { x: P.p.x, z: P.p.z, yaw: P.yaw, cy: P.cy, cp: P.cp, first: P.first, fov: G.cam.fov }, nw = { x: n.x, y: n.y, z: n.z, yaw: n.yaw }; let again = false; await ui.fade(true); const S = this.st ??= new Stage();
-    if (!this.boom) { this.boom = new FX(); G.scene.add(this.boom.group); } this.r = r; this.npc = n; this.bar = .5; this.gone = this.leave = this.fast = false; this.slow = 1; this.lv = { y: 0, t: 0 }; this.want = { mono: 0, punch: .25 }; this.fx = { dof: 0, focus: 1, mono: 0, punch: .25 }; this.keyTo.set(-1, .85, .3); this.key.copy(this.keyTo); this.draw = () => { }; this.shake = 0;
+    if (!this.boom) { this.boom = new FX(); G.scene.add(this.boom.group); } this.r = r; this.npc = n; this.order = pickRounds(this.mt ? this.mt.seed : Math.floor(Math.random() * 2 ** 31), r.fav); this.bar = .5; this.gone = this.leave = this.fast = false; this.slow = 1; this.lv = { y: 0, t: 0 }; this.want = { mono: 0, punch: .25 }; this.fx = { dof: 0, focus: 1, mono: 0, punch: .25 }; this.keyTo.set(-1, .85, .3); this.key.copy(this.keyTo); this.draw = () => { }; this.shake = 0;
     try {
       P.first = false; P.teleport(C.x, G.world.T.at(C.x, C.z + 4) + .05, C.z + 4.2, Math.PI); P.mode = 'busy'; await ui.wait(() => G.world.ready(C.x, C.z), 8000); n.act = 'spot'; G.crowd.gather(C.x, C.z, 18); n.p.setLod(0); this.me = this.side(P.person, 1); this.it = this.side(n.p, -1); ui.show(false); this.on = true; S.open(true); G.snd.mog(0);
       const R: Score[] = []; await this.intro(); if (this.mt && await this.mt.sync('in') === null) this.oppLeft = true; let end = 0, tie = false, clean = false;
-      for (let i = 0; i < 3 && !end && !this.gone && !this.oppLeft; i++) { if (this.mt && await this.mt.sync('s' + i) === null) { this.oppLeft = true; break; } const s = await this.round(i); if (this.gone) break; if (this.mt) { const t = await this.mt.sync('r' + i, s.y); if (t === null) { this.oppLeft = true; break; } s.t = t; } R.push(s); await this.reveal(i, s); if (this.bar >= .999) end = 1; else if (this.bar <= .001) end = -1; }
+      for (let i = 0; i < 3 && !end && !this.gone && !this.oppLeft; i++) { if (this.mt && await this.mt.sync('s' + i) === null) { this.oppLeft = true; break; } this.rn = i; const ri = this.order[i], s = await this.round(ri); if (this.gone) break; if (this.mt) { const t = await this.mt.sync('r' + i, s.y); if (t === null) { this.oppLeft = true; break; } s.t = t; } R.push(s); await this.reveal(ri, s); if (this.bar >= .999) end = 1; else if (this.bar <= .001) end = -1; }
       if (this.oppLeft && !this.gone) end = 1; else if (!end && !this.gone) { if (Math.abs(this.bar - .5) < .02) { tie = true; end = await this.sudden(); } else end = this.bar > .5 ? 1 : -1; }
       if (end > 0 && !this.gone) clean = await this.finish(!tie && !this.mt); const won = end > 0 && !this.gone; if (!won) await this.fall(this.gone); again = await this.result(won, clean, R);
     } finally {
@@ -146,11 +148,11 @@ export class Mog {
 
   /** Title card with the controls of a round. */
   private async call(i: number) {
-    const S = this.st!, L = G.input.label.bind(G.input); this.skippable = true; S.hint(ROUNDS[i].how.replace('{k}', L('jump')).replace('{a}', L('left')).replace('{d}', L('right'))); S.title(ROUNDS[i].n, `Round ${i + 1}`, 'small'); G.snd.mogFx('slam'); await this.run(1.9); this.skippable = this.fast = false; S.title('');
+    const S = this.st!, L = G.input.label.bind(G.input); this.skippable = true; S.hint(ROUNDS[i].how.replace('{k}', L('jump')).replace('{a}', L('left')).replace('{d}', L('right'))); S.title(ROUNDS[i].n, `Round ${this.rn + 1}`, 'small'); G.snd.mogFx('slam'); await this.run(1.9); this.skippable = this.fast = false; S.title('');
   }
   private async round(i: number): Promise<Score> {
-    const S = this.st!, T = this.mt ? 0 : clamp(this.r.skill[i] + rnd(-8, 8), 5, 99); G.snd.mog(1); this.lv = { y: 0, t: 0 }; for (const s of [this.me, this.it]) { s.gap = .95; s.turn.set(0, 0, 0); s.f.want = { chad: 0, hunt: .5, npc: 0, smirk: 0, blink: 0 }; }
-    await [this.jaw, this.eyes, this.angle][i].call(this, T); this.draw = () => { }; S.hint(''); for (const s of [this.me, this.it]) s.f.want.blink = 0; return { n: ROUNDS[i].n, y: Math.round(clamp(this.lv.y, 0, 100)), t: Math.round(T) };
+    const S = this.st!, T = this.mt ? 0 : clamp((this.r.skill[i] ?? this.r.skill.reduce((a, b) => a + b, 0) / 3) + rnd(-8, 8), 5, 99); G.snd.mog(1); this.lv = { y: 0, t: 0 }; for (const s of [this.me, this.it]) { s.gap = .95; s.turn.set(0, 0, 0); s.f.want = { chad: 0, hunt: .5, npc: 0, smirk: 0, blink: 0 }; }
+    await [this.jaw, this.eyes, this.angle, this.poseOff, this.flex, this.stare, this.outfit, this.entrance][i].call(this, T); this.draw = () => { }; S.hint(''); for (const s of [this.me, this.it]) s.f.want.blink = 0; return { n: ROUNDS[i].n, y: Math.round(clamp(this.lv.y, 0, 100)), t: Math.round(T) };
   }
   /** Round 1. Hold to lift the tongue, let go to drop it, and keep it inside a moving band. */
   private async jaw(T: number) {
@@ -184,9 +186,74 @@ export class Mog {
     });
   }
 
+
+  /** Edge-triggered left, right and jump for the new rounds. */
+  private keys = { left: false, right: false, jump: false };
+  private tap() { const I = G.input, o: Record<string, boolean> = {}; for (const k of ['left', 'right', 'jump'] as const) { const d = I.raw(k) || (k === 'jump' && I.raw('use')); o[k] = d && !this.keys[k]; this.keys[k] = d; } return o as { left: boolean; right: boolean; jump: boolean }; }
+  /** Round: pose-off. Cues fall on the beat; hit the matching key and strike the pose. */
+  private async poseOff(T: number) {
+    const S = this.st!, { me, it } = this, hd = this.r.hard, n = hd < 1 ? 7 : hd < 1.3 ? 9 : 11, gap = 1.25 / Math.sqrt(hd), D = 1.6 + n * gap, Q = Array.from({ length: n }, () => pick(['left', 'right', 'jump'] as const)), AR = { left: '\u2190', right: '\u2192', jump: '\u2191' }, CL = ['Dance_Wave', 'Dance_Lasso', 'Dance_Robot', 'Dance_Kick', 'Dance_Sway']; let i = 0, sum = 0, el = 0, flash = 0, ok = 0;
+    this.keyTo.set(-1, .8, -.4); this.close(me, .4, { d: 2.6, to: 2.2, sec: 9, y: -.3 }); this.tap();
+    this.draw = () => { for (let j = i; j < Math.min(n, i + 4); j++) { const k = (1.6 + j * gap - el) / gap; S.text(AR[Q[j]], S.w / 2 + k * S.w * .12, S.h * .3, j === i ? 120 : 70, j === i ? '#e8c547' : 'rgba(255,255,255,.55)'); } if (flash > 0) S.text(ok ? 'POSE!' : 'MISS', S.w / 2, S.h * .45, 60, ok ? '#7dffa0' : '#ff7a7a'); S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
+    await this.call(3);
+    await this.run(D, (k, dt, t) => {
+      el = t; flash -= dt; const p = this.tap(), due = 1.6 + i * gap, any = p.left || p.right || p.jump;
+      if (i < n && (any && t > due - gap * .5 || t > due + gap * .5)) { const hit = any && p[Q[i]] && Math.abs(t - due) < gap * .45; ok = hit ? 1 : 0; flash = .35; if (hit) { sum++; me.p.once(pick(CL), undefined, 1.3); G.snd.mogFx(Math.abs(t - due) < gap * .15 ? 'hit' : 'ok'); } else G.snd.mogFx('miss'); i++; }
+      if (Math.random() < dt * .7 * (T / 100)) it.p.once(pick(CL), undefined, 1.2); this.lv.y = sum / n * 100; this.lv.t = T * k;
+    });
+  }
+  /** Round: rhythm flex. Left and right flexes on the beat; the ring says which. */
+  private async flex(T: number) {
+    const S = this.st!, { me } = this, hd = this.r.hard, L = hd < 1 ? [2, 3, 4, 6, 7, 8, 10, 11, 12, 14] : [2, 3, 3.5, 4, 6, 6.5, 7, 8, 10, 10.5, 11, 12, 13, 14], side = L.map((_, j) => (j + (hd > 1.2 ? (j >> 1) : 0)) % 2 ? 'right' : 'left') as ('left' | 'right')[], D = 16 * BEAT, lead = .9, win = .2, at = (j: number) => .8 + L[j] * BEAT; let i = 0, sum = 0, el = 0;
+    this.keyTo.set(-1, .8, .2); this.close(me, .2, { d: 2.2, to: 1.9, sec: 8, y: -.2 }); this.tap();
+    this.draw = () => { for (let j = i; j < L.length; j++) { const k = (at(j) - el) / lead; if (k < 1 && k > 0) { const x = S.w / 2 + (side[j] === 'left' ? -1 : 1) * S.w * .12; S.ring(k, x, S.h * .45); if (j === i) S.text(side[j] === 'left' ? '\u2190' : '\u2192', x, S.h * .45 + 18, 46, '#e8c547'); } } S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
+    await this.call(4);
+    await this.run(D + .8, (k, dt, t) => {
+      el = t; const p = this.tap(); if (i < L.length) { const e = t - at(i), a = Math.abs(e), pr = p.left || p.right; if (pr && a < win && p[side[i]]) { sum += a < .07 ? 1 : .7; me.p.once('Hit_Chest', undefined, 1.4); G.snd.mogFx(a < .07 ? 'hit' : 'ok'); i++; } else if (pr && e > -.45 || e > win) { G.snd.mogFx('miss'); i++; } }
+      this.lv.y = sum / L.length * 100; this.lv.t = T * k;
+    });
+  }
+  /** Round: staring contest. Hold the key to keep your eyes open; an itch now and then needs a tap of the arrow it names without letting go. */
+  private async stare(T: number) {
+    const S = this.st!, { me, it } = this, hd = this.r.hard, D = 10; let sum = 0, el = 0, itch: { k: 'left' | 'right'; until: number } | null = null, next = 2, bonus = 0, n = 0;
+    this.keyTo.set(-1, .75, 0); this.close(me, .1, { d: 1.2, to: 1, sec: 10, y: -.05 }); this.tap();
+    this.draw = () => { S.text(this.keys.jump ? 'EYES OPEN' : 'BLINKING', S.w / 2, S.h * .8, 30, this.keys.jump ? '#7dffa0' : '#ff7a7a'); if (itch) S.text(`ITCH! ${itch.k === 'left' ? '\u2190' : '\u2192'}`, S.w / 2, S.h * .32, 64, '#ff9a5a'); S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
+    await this.call(5);
+    await this.run(D, (k, dt, t) => {
+      el = t; const p = this.tap(), open = this.keys.jump; if (open) sum += dt; me.f.want.blink = open ? 0 : 1; me.f.want.hunt = open ? 1 : .3;
+      if (!itch && t > next) { itch = { k: pick(['left', 'right'] as const), until: t + 1.1 / Math.sqrt(hd) }; n++; } if (itch) { if (p[itch.k] && open) { bonus++; itch = null; next = t + rnd(1.2, 2.4); G.snd.mogFx('ok'); } else if (t > itch.until || p.left || p.right) { itch = null; next = t + rnd(1.2, 2.4); G.snd.mogFx('miss'); } }
+      if (Math.random() < dt * (1 - T / 100) * .8) { it.f.want.blink = 1; void this.run(.15).then(() => { it.f.want.blink = 0; }); } this.lv.y = Math.min(100, (sum / D) * 75 + (n ? bonus / n : 1) * 25); this.lv.t = T * k;
+    });
+  }
+  /** Round: outfit showdown. Three quick picks; the crowd shouts what it wants. */
+  private async outfit(T: number) {
+    const S = this.st!, { me } = this, hd = this.r.hard, SETS: [string, string, string, string][] = [['Cargo shorts', 'Linen trousers', 'bold', 'clean'], ['Neon windbreaker', 'Beige cardigan', 'bold', 'clean'], ['Thrifted 70s blazer', 'Brand new hoodie', 'retro', 'clean'], ['Gold chain', 'Grandpa sweater', 'bold', 'retro'], ['White sneakers', 'Platform boots', 'clean', 'retro'], ['Leopard coat', 'Plain tee', 'bold', 'clean']], ASK: Record<string, string> = { clean: 'Keep it clean!', bold: 'Go loud!', retro: 'Old school!' }, per = 3.2 / Math.sqrt(hd), D = per * 3 + .4;
+    const picks = [...SETS].sort(() => Math.random() - .5).slice(0, 3).map(q => ({ a: q[0], b: q[1], want: Math.random() < .5 ? q[2] : q[3], ok: '' as 'left' | 'right' | '' })); for (const q of picks) q.ok = SETS.find(z => z[0] === q.a)![2] === q.want ? 'left' : 'right'; let i = 0, sum = 0, el = 0, t0 = .4, said = '';
+    this.keyTo.set(-1, .85, .3); this.close(me, .5, { d: 3, to: 2.6, sec: 10, y: -.4 }); this.tap();
+    this.draw = () => { if (i < 3) { const q = picks[i]; S.text(ASK[q.want], S.w / 2, S.h * .22, 40, '#e8c547'); S.text(`\u2190 ${q.a}`, S.w * .3, S.h * .42, 30); S.text(`${q.b} \u2192`, S.w * .7, S.h * .42, 30); S.timer((el - t0) / per); } if (said) S.text(said, S.w / 2, S.h * .55, 34, '#7dffa0'); S.scores(this.lv.y, this.lv.t); };
+    await this.call(6);
+    await this.run(D, (k, dt, t) => {
+      el = t; const p = this.tap(); if (i >= 3) return; const q = picks[i];
+      if (p.left || p.right || t - t0 > per) { const ok = q.ok !== '' && p[q.ok]; sum += ok ? 1 : 0; said = ok ? pick(['The crowd gasps.', 'Somebody faints.', 'A pigeon nods.']) : pick(['Polite clapping.', 'A cough.', 'Someone checks their phone.']); me.p.once(ok ? 'Dance_Sway' : 'Idle_No_Loop', undefined, 1.2); G.snd.mogFx(ok ? 'hit' : 'miss'); i++; t0 = t; }
+      this.lv.y = sum / 3 * 100; this.lv.t = T * k;
+    });
+  }
+  /** Round: walk-up entrance. Five strides; press as the needle crosses the gold for each one. */
+  private async entrance(T: number) {
+    const S = this.st!, { me } = this, hd = this.r.hard, hw = .11 / Math.sqrt(hd), D = 9; let step = 0, sum = 0, el = 0, m = 0, dir = 1, z = rnd(.3, .7), hot = 0;
+    this.keyTo.set(-1, .8, -.3); this.close(me, .3, { d: 3.2, to: 2.4, sec: 9, y: -.5 }); this.tap(); me.gap = 1.6;
+    this.draw = () => { S.gauge(m, z, hw, hot, ['swagger', 'shuffle']); S.text(`Stride ${Math.min(5, step + 1)} of 5`, S.w / 2, S.h * .25, 34); S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
+    await this.call(7);
+    await this.run(D, (k, dt, t) => {
+      el = t; m += dir * dt * 1.1 * hd; if (m > 1 || m < 0) { dir = -dir; m = clamp(m, 0, 1); } hot *= Math.exp(-dt * 4); const p = this.tap();
+      if (step < 5 && p.jump) { const q = Math.abs(m - z), s = q < hw ? 1 : Math.max(0, 1 - (q - hw) / .15); sum += s; hot = s; me.gap = Math.max(.95, me.gap - .13); me.p.once(s > .6 ? 'Walk_Formal_Loop' : 'Idle_No_Loop', undefined, 1.3); G.snd.mogFx(s > .9 ? 'hit' : s > .3 ? 'ok' : 'miss'); step++; z = rnd(.2, .8); }
+      this.lv.y = sum / 5 * 100; this.lv.t = T * k;
+    });
+  }
+
   /** Both faces with their measurements, the numbers, and the pull on the aura bar. */
   private async reveal(i: number, s: Score) {
-    const S = this.st!, { me, it } = this, won = s.y >= s.t, o = { n: s.n, y: s.y, t: s.t, a: G.s.name, b: this.first, say: pick(won ? ROUNDS[i].good : ROUNDS[i].bad), k: 0 }, az = [.75, .12, 0][i]; this.skippable = true; S.skippable(true); G.snd.mog(0); let q = 0;
+    const S = this.st!, { me, it } = this, won = s.y >= s.t, o = { n: s.n, y: s.y, t: s.t, a: G.s.name, b: this.first, say: pick(won ? ROUNDS[i].good : ROUNDS[i].bad), k: 0 }, az = [.75, .12, 0, .3, .3, .12, .5, .4][i] ?? .3; this.skippable = true; S.skippable(true); G.snd.mog(0); let q = 0;
     for (const [a, v, c] of [[it, s.t, THEM], [me, s.y, YOU]] as const) {
       a.gap = .95; a.turn.set(0, 0, 0); a.f.want = { chad: i ? .35 : v / 80, hunt: i === 1 ? v / 80 : .5, npc: v < 40 ? .6 : 0, smirk: 0, blink: 0 }; this.cut(); this.keyTo.set(-1, .75, -a.s * .9); this.close(a, a.s * az, { d: 1.1, to: .92, sec: 2 }); q = 0; this.draw = () => S.scan(a.f, i, q * 1.6, c, v);
       S.plate(String(v), a === me ? G.s.name : this.short, a === me ? 'l' : 'r'); await this.run(1.35, k => { q = k; });
@@ -232,9 +299,9 @@ export class Mog {
     if (this.mt) return this.resultOnline(won, R);
     const s = G.s, r = this.r, first = won && !this.wins(r), old = s.stats.aura ?? 0, L: string[] = [], d = won ? Math.round(r.aura * (first ? 1 : .35) * (clean ? 1.5 : 1)) : -Math.min(old, 25); s.stats.aura = old + d; L.push(d ? `${d < 0 ? '−' : '+'}${Math.abs(d)} aura${won && clean ? ' (clean finish)' : ''}` : 'No aura left to lose');
     if (won) {
-      s.stats.mogs = (s.stats.mogs ?? 0) + 1; s.stats[r.id] = this.wins(r) + 1; const f = 8 + Math.round(r.aura / (first ? 4 : 12)), nx = RIVALS[RIVALS.indexOf(r) + 1]; s.followers += f; L.push(`+${f} followers`); if (first) L.push(nx ? `${nx.n} will now face you` : 'Nobody left in Red Square to mog');
+      s.stats.mogs = (s.stats.mogs ?? 0) + 1; s.stats[r.id] = this.wins(r) + 1; const f = G.econ.reward('mogWin', r.id, `Mogged ${r.n}`), nx = RIVALS[RIVALS.indexOf(r) + 1]; L.push(`+$${f.money} and ${f.xp} XP`); if (first) L.push(nx ? `${nx.n} will now face you` : 'Nobody left in Red Square to mog');
       this.close(this.me, .4, { d: 1.9, to: 1.6, sec: 8, fov: 28, off: .17, y: -.12 });
-    } else { s.stats.mogLost = (s.stats.mogLost ?? 0) + 1; L.push('Your mood took it personally'); }
+    } else { s.stats.mogLost = (s.stats.mogLost ?? 0) + 1; const f = G.econ.reward('mogLoss', r.id); L.push('Your mood took it personally' + (f.xp ? ` (+${f.xp} XP for trying)` : '')); }
     this.st!.aura(null); this.st!.caption(''); void G.game.save();
     return new Promise<boolean>(ok => {
       const fin = (v: boolean) => { G.ui.dropTop(); ok(v); }, el = G.ui.modal('mog', undefined, { esc: () => fin(false) }), b = h('div', 'mR' + (won ? '' : ' l')), t = h('table'), u = h('ul'), again = h('button', 'btn', won ? 'Mog again' : 'Rematch'), go = h('button', 'btn alt', 'Leave'); el.style.background = 'linear-gradient(90deg,#05030acc,#05030a00 62%)'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Battle result');

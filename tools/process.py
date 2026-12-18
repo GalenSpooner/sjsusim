@@ -171,7 +171,7 @@ for e in nodes:
             _x, _z, dx, dz = along(l, l.project(Point(x, z))); sg = -1 if e['tags'].get('direction', e['tags'].get('traffic_signals:direction')) == 'backward' else 1; o = carq[q]['w'] / 2 + .8
             x += -dz * o * sg; z += dx * o * sg; rot = math.atan2(-dx * sg, -dz * sg)
         else:
-            l = al[alt.nearest(Point(x, z))]; p = l.interpolate(l.project(Point(x, z))); rot = math.atan2(p.x - x, p.y - z)
+            l = cl[q] if v == 'busstop' else al[alt.nearest(Point(x, z))]; p = l.interpolate(l.project(Point(x, z))); rot = math.atan2(p.x - x, p.y - z)
         nm = e['tags'].get('name') if v in ('art', 'plaque') else None
         props.append([v, round(x, 2), round(z, 2), round(rot, 2)] + ([nm] if nm else [])); break
 lampg = collections.defaultdict(list)

@@ -1,13 +1,15 @@
 /** Rigged people: shape + outfit + hair + skin, one shared skeleton layout and one shared clip library. */
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
-import { gltf } from '../core/assets';
+import { gltf } from '../core/assets'; import { gone, small } from '../core/small';
 import { flow } from './hair';
+import { wear } from './suit';
+import { Cutter, readCut, type Cut } from './cut';
 import { U } from '../world/materials';
 
 interface Part { r: string; f?: string; a?: number }
 interface Manifest { shapes: Record<string, { name: string; glb: string; parts: Part[] }[]>; hair: Record<string, { glb: string; name: string; f: string; a: number }[]>; skins: { m: string[]; f: string[] } }
-export interface Look { shape: string; outfit: number; hair: number; skin: number; tint?: string; pant?: string; hairTint?: string; h?: number }
+export interface Look { shape: string; outfit: number; hair: number; skin: number; tint?: string; pant?: string; hairTint?: string; h?: number; /** Things worn over the clothes, trails and the pet: bits from game/gear.ts. */ wear?: number; /** A haircut, see cut.ts. */ cut?: string }
 export let manifest: Manifest; const clips = new Map<string, THREE.AnimationClip>();
 const texs = new Map<string, THREE.Texture>(), mats = new Map<string, THREE.Material>(), glbs = new Map<string, Promise<THREE.Group>>(), TL = new THREE.TextureLoader();
 /** How many styles were made for each body. The crowd only uses those. */
@@ -96,24 +98,30 @@ export class Person {
   /** Shows the contact shadow. Callers that know better than the animation, such as jumps and rides, set it every frame. */
   stands(on: boolean) { this.spot.visible = on && this.lod === 0; }
   root = new THREE.Group(); mixer!: THREE.AnimationMixer; bones: Record<string, THREE.Bone> = {}; private hi: THREE.Object3D[] = []; private lo: THREE.Object3D[] = []; private act = new Map<string, THREE.AnimationAction>(); cur = ''; rate = 1; private over?: { a: THREE.AnimationAction; until: number }; lod = -1; skel!: THREE.Skeleton; look!: Look; t = 0; inner!: THREE.Object3D;
-  static async make(look: Look): Promise<Person> { const p = new Person(); await p.dress(look); return p; }
-  async dress(look: Look) {
+  static async make(look: Look): Promise<Person> { const p = new Person(); small(p.root, 1.2); await p.dress(look); return p; }
+  async dress(put: Look) {
+    const look = (put.wear ?? 0) & 8 && !((put.wear ?? 0) & 1) ? { ...put, outfit: put.shape[0] === 'm' ? 8 : 4, tint: '#e3b93a' } : put; // the gold hoodie is the sweater mesh in gold, with a hood added (suit.ts)
     const set = manifest.shapes[look.shape], o = set[look.outfit % set.length], hs = manifest.hair[look.shape], bald = look.hair < 0, hr = hs[Math.max(0, look.hair) % hs.length], male = look.shape[0] === 'm', skins = manifest.skins[male ? 'm' : 'f'], skin = skins[look.skin % skins.length];
-    const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]); const prev = this.cur; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = look; this.over = undefined;
+    const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]); const prev = this.cur; for (const f of this.off.splice(0)) f(); this.cut(null); this.covered = false; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = put; this.over = undefined;
     const b = skClone(bg), h = skClone(hg); let sk!: THREE.Skeleton, bind!: THREE.Matrix4; b.traverse(q => { if ((q as THREE.Bone).isBone) this.bones[q.name] = q as THREE.Bone; });
     const take = (q: THREE.SkinnedMesh, hair: boolean) => {
       const nm = (q.name || q.parent?.name || '').replace(/_\d+$/, ''), low = nm.endsWith('_lod'), r = nm.replace('_lod', ''), pt = o.parts.find(e => e.r === r); q.material = hair ? pmat('hair', hr.f, hr.a, hairOf(look, hr.name)) : r === 'body' ? pmat('body', skin, 0) : pmat(r, pt?.f, pt?.a, r === 'cloth0' ? look.tint : r === 'brow' ? '#2a1e18' : undefined, look.pant);
       if (r.startsWith('cloth')) dyeOf(q.geometry, pt?.f); if (r === 'body') underOf(q); q.castShadow = !['eyes', 'brow'].includes(r); q.receiveShadow = true; q.frustumCulled = false; (low ? this.lo : this.hi).push(q);
     };
     b.traverse(q => { const m = q as THREE.SkinnedMesh; if (m.isSkinnedMesh) { sk = m.skeleton; bind = m.bindMatrix; take(m, false); } });
-    if (!bald) { const hm: THREE.SkinnedMesh[] = []; h.traverse(q => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) hm.push(q as THREE.SkinnedMesh); }); const wide = !male && hr.glb[0] === 'm'; for (const m of hm) { const names = m.skeleton.bones.map(e => e.name); let inv = m.skeleton.boneInverses; drape(m.geometry, names, inv); if (wide) { const hd = names.indexOf('Head'), B = inv[hd].clone().invert(); m.geometry = widened(m.geometry); inv = inv.map(e => e.clone().multiply(B).multiply(WIDE).multiply(inv[hd])); } take(m, true); const own = names.map(n => this.bones[n]); m.bind((m.name || m.parent?.name || '').includes('_lod') ? new THREE.Skeleton(own, inv) : flow(m, own, inv), m.bindMatrix); b.add(m); } }
-    this.skel = sk; void bind; this.inner = b; const s = look.h ?? 1; b.scale.setScalar(s); this.root.add(b, this.spot); this.mixer = new THREE.AnimationMixer(b); this.lod = -1; this.setLod(0); this.cur = ''; this.play(prev || 'Idle_Loop', 0);
+    if (!bald) { const hm: THREE.SkinnedMesh[] = []; h.traverse(q => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) hm.push(q as THREE.SkinnedMesh); }); const wide = !male && hr.glb[0] === 'm'; for (const m of hm) { const names = m.skeleton.bones.map(e => e.name); let inv = m.skeleton.boneInverses; drape(m.geometry, names, inv); if (wide) { const hd = names.indexOf('Head'), B = inv[hd].clone().invert(); m.geometry = widened(m.geometry); inv = inv.map(e => e.clone().multiply(B).multiply(WIDE).multiply(inv[hd])); } take(m, true); m.userData.hair = true; const own = names.map(n => this.bones[n]); m.bind((m.name || m.parent?.name || '').includes('_lod') ? new THREE.Skeleton(own, inv) : flow(m, own, inv), m.bindMatrix); b.add(m); } }
+    this.skel = sk; void bind; this.inner = b; const s = look.h ?? 1; b.scale.setScalar(s); this.root.add(b, this.spot); this.mixer = new THREE.AnimationMixer(b); this.lod = -1; this.setLod(0); this.cur = ''; const ct = readCut(look.cut); if (ct) this.cut(ct); this.put(look.wear ?? 0); this.cur = ''; this.play(prev || 'Idle_Loop', 0);
   }
+  private off: (() => void)[] = []; private covered = false; /** Their haircut, once the hair has been cut. */ cutter?: Cutter;
+  /** Cuts the hair with a map of the scalp. Null puts the hair back as it grew. */
+  cut(m: Cut | null) { if (!m) { this.cutter?.free(); this.cutter = undefined; } else if (this.cutter) this.cutter.set(m); else if (this.look.hair >= 0) this.cutter = new Cutter(this, m); }
+  /** Puts on what the bits of Look.wear say: 1 husky suit, 2 duck hat, 4 foam finger, 8 hoodie. The suit covers everything, hat included. */
+  private put(w: number) { if (!(w & 15)) return; if (w & 1) { this.off.push(wear(this, 'husky')); this.covered = true; } else { if (w & 8) this.off.push(wear(this, 'hoodie')); if (w & 2) this.off.push(wear(this, 'duck')); } if (w & 4) this.off.push(wear(this, 'finger')); for (const m of [...this.hi, ...this.lo]) if (this.covered) m.visible = false; }
   /** Skinned parts of one detail level, hair included. */
   meshes(low: boolean) { return (low && this.lo.length ? this.lo : this.hi) as THREE.SkinnedMesh[]; }
   /** Recolours the main garment without rebuilding the character. */
   tint(c: string, pant = this.look.pant) { const o = manifest.shapes[this.look.shape][this.look.outfit % manifest.shapes[this.look.shape].length], pt = o.parts.find(e => e.r === 'cloth0'); if (!pt || this.look.tint === c && this.look.pant === pant) return; this.look = { ...this.look, tint: c, pant }; const m = pmat('cloth0', pt.f, pt.a, c, pant), p1 = o.parts.find(e => e.r === 'cloth1'); for (const q of [...this.hi, ...this.lo] as THREE.Mesh[]) { const n = q.name || q.parent?.name || ''; if (/^cloth0/.test(n)) q.material = m; else if (p1 && /^cloth1/.test(n)) q.material = pmat('cloth1', p1.f, p1.a, undefined, pant); } }
-  setLod(l: number) { if (l === this.lod) return; this.lod = l; const low = l > 0 && this.lo.length > 0; this.hi.forEach(m => m.visible = !low); this.lo.forEach(m => { const face = /^(eyes|brow)/.test(m.name); m.visible = low && !(face && l > 1); m.castShadow = l < 2 && !face && !m.name.startsWith('shoes'); }); this.stands(STAND.test(this.cur)); }
+  setLod(l: number) { if (l === this.lod) return; this.lod = l; const low = l > 0 && this.lo.length > 0; this.hi.forEach(m => m.visible = !low && !this.covered); this.lo.forEach(m => { const face = /^(eyes|brow)/.test(m.name); m.visible = low && !this.covered && !(face && l > 1); m.castShadow = l < 2 && !face && !m.name.startsWith('shoes'); }); this.stands(STAND.test(this.cur)); }
   private action(n: string) { let a = this.act.get(n); if (!a) { const c = clips.get(n) ?? clips.get('Idle_Loop')!; a = this.mixer.clipAction(c); this.act.set(n, a); } return a; }
   /** Cross-fades the looping base animation. */
   play(n: string, fade = .22, speed = 1) {
@@ -128,7 +136,7 @@ export class Person {
   release() { if (this.over) this.over.until = 0; }
   get busy() { return !!this.over; }
   update(dt: number) { this.t += dt; this.grow(dt); if (this.over && this.t >= this.over.until) { this.over.a.fadeOut(.2); const a = this.action(this.cur); a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.fadeIn(.2); a.play(); this.over = undefined; } this.mixer.update(dt); }
-  dispose() { this.root.removeFromParent(); this.mixer.stopAllAction(); this.skel.dispose(); }
+  dispose() { gone(this.root); this.cut(null); this.root.removeFromParent(); this.mixer.stopAllAction(); this.skel.dispose(); }
 }
 let seed = 1; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 /** Styles that hide the face are rare or left out. */

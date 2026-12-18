@@ -1,4 +1,4 @@
-/** S.S. himself: meshes, materials, fade haircut, cape, and blending between solved poses and recorded clips. Built by tools/hero.py. */
+/** Siddarth himself: meshes, materials, fade haircut, cape, and blending between solved poses and recorded clips. Built by tools/hero.py. */
 import * as THREE from 'three';
 import { gltf } from '../core/assets';
 import { clip } from '../npc/chars';

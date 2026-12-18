@@ -109,7 +109,7 @@ export class Pals {
     if (this.st.lead === null && !await this.take()) return; const b = this.bob!, U = G.ui, P = G.player, s = G.s; if (P.mode === 'foot') P.face(this.bw.p.x, this.bw.p.z); const tell = (l: string[], a = 'Idle_Talking_Loop') => { b.person.play(a, .25); return U.dialogue(l.map(t => 'them|' + t), 'Bob the Mongoose'); }; this.bt = 1;
     try {
       for (; ;) {
-        const i = await U.choose('Bob the Mongoose', ['Hype me up', 'Tell me about your club', 'What is the club called?', 'Where do you get your money?', 'What do you think of S.S.?', !this.on || this.stay.bob ? 'Come with me' : 'Wait here', 'Bye']);
+        const i = await U.choose('Bob the Mongoose', ['Hype me up', 'Tell me about your club', 'What is the club called?', 'Where do you get your money?', 'What do you think of Siddarth?', !this.on || this.stay.bob ? 'Come with me' : 'Wait here', 'Bye']);
         if (i === 0) { void this.ask('dance'); G.snd.ui('good'); this.say(pick(['You are the main character! I am a very close second!', 'Look at you! Walking! Breathing! Enrolled!', 'If my club had a hall of fame, you would be in it. It does. You are. Next to me.'])); return; } else if (i === 1) await tell(L.BOAST[(s.stats.bobBoast = (s.stats.bobBoast ?? -1) + 1) % L.BOAST.length]);
         else if (i === 2) { b.blush = 1; const k = this.asked++ % L.NAME.length; await tell(L.NAME[k], 'Idle_No_Loop'); await U.dialogue([pick(['*|Bob studies the sky with great interest.', '*|Bob is the color of a stop sign.', '*|Bob adjusts a mask that does not need adjusting.'])], 'Bob the Mongoose'); }
         else if (i === 3) await tell(L.INCOME[(s.stats.bobCash = (s.stats.bobCash ?? -1) + 1) % L.INCOME.length]); else if (i === 4) await tell(G.ss.on ? ['HE IS RIGHT THERE. ACT NORMAL. WHY ARE YOU NOT SCREAMING?'] : Math.random() < .35 ? [L.CALLSS] : L.FAN[(s.stats.bobFan = (s.stats.bobFan ?? -1) + 1) % L.FAN.length]);
@@ -205,7 +205,7 @@ export class Pals {
   private inView(p: THREE.Vector3) { const q = p.clone().setY(p.y + .6).project(G.cam); return q.z < 1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1 && sees(G.cam.position.clone(), p.clone().setY(p.y + .6)); }
 
   private fan: THREE.Vector3 | null = null; private fanOk = false;
-  /** A place at S.S.'s side, out of the way of whoever is talking to him. */
+  /** A place at Siddarth's side, out of the way of whoever is talking to him. */
   private beside(s: THREE.Vector3, me: THREE.Vector3) { const d = G.player.p.clone().sub(s).setY(0).normalize(); if (!this.fan || this.fan.dot(d) > .75) { this.fan = new V(d.z, 0, -d.x); if (this.fan.dot(me.clone().sub(s)) < 0) this.fan.negate(); } const q = this.fan.clone().multiplyScalar(1.85).add(s); q.y = me.y; return q; }
   private wildOn() { this.fan = null; this.wild = 1; this.wildT = 0; this.bark = .3; this.faint = 0; this.wonT = false; }
   private mongoose(dt: number, b: BobBody) {

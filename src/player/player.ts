@@ -9,7 +9,7 @@ import { Flip, endPose, tuck, wallPose } from '../vehicles/ride';
 const H = .56, R = .28, FOOT = H + R; // capsule half height, radius, centre-to-foot
 export type Mode = 'foot' | 'vehicle' | 'sit' | 'busy';
 export class Player {
-  p = new THREE.Vector3(); v = new THREE.Vector3(); yaw = 0; mode: Mode = 'foot'; person!: Person; ground = true; speed = 0; cy = 0; cp = .18; dist = 4.2; want = 4.2; first = false; private body!: RAPIER.RigidBody; col!: RAPIER.Collider; private cc!: RAPIER.KinematicCharacterController; private cd = 4; private head = new THREE.Vector3(); private coyote = 0; private buf = 0; fall = 0; private step = 0; shake = 0; sitAt?: THREE.Vector3; private bob = 0; private vis = new THREE.Vector3(); frozen = false; light?: THREE.SpotLight; noclip = false; private fov = 62;
+  p = new THREE.Vector3(); v = new THREE.Vector3(); yaw = 0; mode: Mode = 'foot'; person!: Person; ground = true; speed = 0; cy = 0; cp = .18; dist = 4.2; want = 4.2; first = false; private body!: RAPIER.RigidBody; col!: RAPIER.Collider; private cc!: RAPIER.KinematicCharacterController; private cd = 4; private head = new THREE.Vector3(); private coyote = 0; private buf = 0; fall = 0; private step = 0; shake = 0; sitAt?: THREE.Vector3; private bob = 0; vis = new THREE.Vector3(); frozen = false; light?: THREE.SpotLight; noclip = false; private fov = 62;
   flip = new Flip(); private jumped = false;
   /** Wallrun: n points out of the wall, side is 1 when the wall is on the left, k eases the pose in and out, spent remembers walls already used since touching the ground. */
   wr = { on: false, t: 0, side: 1, k: 0, n: new THREE.Vector3(), d: 9, spent: [] as THREE.Vector3[], ph: 0, again: 0, /** Time left in which the steering stays with a wall kick, and in which a kick still counts after the wall has ended. */ lock: 0, grace: 0 };
@@ -20,7 +20,7 @@ export class Player {
     this.light = new THREE.SpotLight(0xfff2dc, 0, 22, .5, .6, 1.4); this.light.visible = false; G.scene.add(this.light, this.light.target);
   }
   get filter() { return CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR | CG.CHAR; }
-  teleport(x: number, y: number, z: number, yaw = this.yaw) { this.p.set(x, y + .03, z); this.v.set(0, 0, 0); this.yaw = yaw; this.body.setTranslation({ x, y: y + FOOT + .03, z }, true); this.body.setNextKinematicTranslation({ x, y: y + FOOT + .03, z }); this.vis.copy(this.p); this.head.set(x, y + 1.5, z); this.ground = true; this.fall = 0; }
+  teleport(x: number, y: number, z: number, yaw = this.yaw) { G.net?.tp(x, y, z); this.p.set(x, y + .03, z); this.v.set(0, 0, 0); this.yaw = yaw; this.body.setTranslation({ x, y: y + FOOT + .03, z }, true); this.body.setNextKinematicTranslation({ x, y: y + FOOT + .03, z }); this.vis.copy(this.p); this.head.set(x, y + 1.5, z); this.ground = true; this.fall = 0; }
   /** Ground height below a point from physics, falling back to the survey terrain. */
   floor(x: number, y: number, z: number, down = 6) { const h = G.phys.castRay(new G.R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), down, true, undefined, grp(CG.CHAR, CG.TERRAIN | CG.BUILD), this.col); return h ? y - h.timeOfImpact : G.world.T.at(x, z); }
   /** Fastest upward speed for a flip that needs r of room above the feet, given any roof over the path ahead; 0 when there is no room at all. */
@@ -57,7 +57,7 @@ export class Player {
     w.ph += dt * this.speed; if (w.ph > 1.5) { w.ph = 0; G.snd.foot('hard', .9); } return true;
   }
   /** Puts the player at a point in the air, for being carried. */
-  carry(x: number, y: number, z: number) { this.p.set(x, y, z); this.vis.copy(this.p); this.v.set(0, 0, 0); this.fall = 0; const t = { x, y: y + FOOT, z }; this.body.setTranslation(t, false); this.body.setNextKinematicTranslation(t); }
+  carry(x: number, y: number, z: number) { if (Math.hypot(x - this.p.x, z - this.p.z) > 25) G.net?.tp(x, y, z); this.p.set(x, y, z); this.vis.copy(this.p); this.v.set(0, 0, 0); this.fall = 0; const t = { x, y: y + FOOT, z }; this.body.setTranslation(t, false); this.body.setNextKinematicTranslation(t); }
   /** True while a ragdoll has the body. Input is ignored until the get-up ends. */
   rag = false; /** Set for one frame when a full sprint ends against a wall. */ bump = false;
   private emo?: { clip: string; until: number };
@@ -66,6 +66,8 @@ export class Player {
   face(x: number, z: number) { this.yaw = Math.atan2(x - this.p.x, z - this.p.z); }
   sit(x: number, y: number, z: number, yaw: number) { this.mode = 'sit'; this.sitAt = new THREE.Vector3(x, y, z); this.yaw = yaw; this.person.play('Sitting_Idle_Loop', .3); this.col.setEnabled(false); }
   stand() { if (this.mode !== 'sit') return; this.mode = 'foot'; this.col.setEnabled(true); const s = this.sitAt!; this.teleport(s.x + Math.sin(this.yaw) * .55, s.y, s.z + Math.cos(this.yaw) * .55); }
+  /** Puts a ride that has sunk into the ground back on top of it. The solver can let the capsule slip into the terrain mesh, after which it no longer counts as grounded and keeps falling. */
+  unsink() { const ty = G.world.T.at(this.p.x, this.p.z); if (ty <= G.world.meta.lake - .5 || this.p.y >= ty - .02 || this.p.y < ty - 4) return; const q = { x: this.p.x, y: ty + .02 + FOOT, z: this.p.z }; this.p.y = ty + .02; this.body.setTranslation(q, true); this.body.setNextKinematicTranslation(q); this.ground = true; }
   /** Slides the capsule by a desired motion; shared with boards, bikes and scooters. */
   move(d: THREE.Vector3) {
     this.cc.computeColliderMovement(this.col, d, undefined, grp(CG.CHAR, this.filter)); const m = this.cc.computedMovement(), t = this.body.translation(), n = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }; if (this.cc.computedGrounded()) { const g = G.world.T.at(n.x, n.z) + FOOT; if (n.y < g && n.y > g - .4) n.y = g; } /* the solver lets a resting capsule creep into the terrain mesh */ this.body.setNextKinematicTranslation(n); this.body.setTranslation(n, false); this.p.set(n.x, n.y - FOOT, n.z); this.ground = this.cc.computedGrounded();

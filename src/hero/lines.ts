@@ -1,8 +1,8 @@
-/** What S.S. says, and how he works out what you asked for. No game state in here, so it can be tested alone. */
+/** What Siddarth says, and how he works out what you asked for. No game state in here, so it can be tested alone. */
 export const pick = <T>(a: T[]) => a[(Math.random() * a.length) | 0];
 
 export const BYE = ['Keep your head up. I will be above it.', 'Press M. I will hear it.', 'Somebody in Tacoma dropped a couch. Got to go.', 'Stay good. I check.'];
-export const CROWD = ['Is that S.S.?!', 'HE DID THE LANDING!', 'The pavement! Again!', 'Who pays for that sidewalk?', 'S.S.! Over here!', 'Is that cape real gold?', 'My midterm can wait.', 'Nobody move. Get your phone.'];
+export const CROWD = ['Is that Siddarth?!', 'HE DID THE LANDING!', 'The pavement! Again!', 'Who pays for that sidewalk?', 'Siddarth! Over here!', 'Is that cape real gold?', 'My midterm can wait.', 'Nobody move. Get your phone.'];
 
 export type Ask = { do: 'fly'; place?: string } | { do: 'weather'; w: 'clear' | 'rain' | 'fog' | 'cloudy' } | { do: 'time'; t: 'morning' | 'noon' | 'sunset' | 'night' } | { do: 'up' | 'car' | 'laser' | 'lap' | 'flip' | 'land' | 'dance' | 'follow' | 'stay' | 'bye' | 'cheer' } | { do: 'say'; t: string };
 
@@ -26,9 +26,9 @@ const SAY: [RegExp, string[]][] = [
   [/\b(trouble|fines?|tickets?|cops?|police|campus safety|arrest(ed)?|jail|bail)\b/, ['You are not in trouble. Want some? No. Good answer.']],
   [/\b(money|cash|dollars?|bucks|broke|tuition|rent|rich|loan)\b|\$/, ['Everything here is free. I checked. Twice. At speed.', 'I squeeze coal into diamonds. The pawn shop stopped answering.']],
   [/\b(tired|sleepy|energy|exhausted|wake me)\b/, ['Sit on a bench. I will watch the sky. I was going to anyway.']],
-  [/\b(superman|clark|kent|krypton|batman|spider|marvel|avengers|dc)\b/, ['Never met him. Different guy. Different suit. I am S.S.', 'People ask. He wears blue. I could never.']],
-  [/\b(what|who).*\b(s\.?s\.?|stand|initials|name|you)\b|\bwho are you\b|\bidentity\b/, ['S.S. The first S is classified. The second S is also classified.', 'The letters mean something. The thing is cryptic. That is the whole idea.', 'I am S.S. That is all anyone has ever gotten out of me.']],
-  [/\b(lower ?case|small s|little s|letter|logo|chest)\b/, ['Lowercase. I do not need to shout.', 'Capital letters are for people who are unsure.']],
+  [/\b(superman|clark|kent|krypton|batman|spider|marvel|avengers|dc)\b/, ['Never met him. Different guy. Different suit. I am Siddarth.', 'People ask. He wears blue. I could never.']],
+  [/\b(what|who).*\b(siddarth|stand|initials|name|you)\b|\bwho are you\b|\bidentity\b/, ['Siddarth. Just Siddarth. Like a weather event.', 'Siddarth. I had a longer name. It kept getting caught in the cape.', 'I am Siddarth. That is all anyone has ever gotten out of me.']],
+  [/\b(lower ?case|small s|little s|letter|logo|chest)\b/, ['S for Siddarth. Lowercase. I do not need to shout.', 'Capital letters are for people who are unsure.']],
   [/\b(hair|fade|barber|cut)\b/, ['Low taper. Every Thursday. The clippers break, so I do it with my eyes.', 'Only one barber on Earth has clippers that work on me. He charges accordingly.']],
   [/\b(suit|cape|gold|brown|outfit|boots|gloves|belt|clothes)\b/, ['Brown hides mud. Gold hides nothing. Balance.', 'The cape is real. It is also a hazard in revolving doors.']],
   [/\b(weak(ness)?|kryptonite|hurt you|beat you|kill|die)\b/, ['Group projects.', 'Eight-thirty lectures. Nobody is strong enough.']],

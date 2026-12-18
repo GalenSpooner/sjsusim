@@ -752,6 +752,64 @@
     "meteor1.mp3"
    ],
    "v": 0.5
+  },
+  "clipper": {
+   "f": [
+    "clipper0.mp3"
+   ],
+   "v": 0.45,
+   "loop": "amb",
+   "len": 4
+  },
+  "snip": {
+   "f": [
+    "snip0.mp3",
+    "snip1.mp3",
+    "snip2.mp3"
+   ],
+   "v": 0.6
+  },
+  "spray": {
+   "f": [
+    "spray0.mp3",
+    "spray1.mp3"
+   ],
+   "v": 0.45
+  },
+  "ref_whistle": {
+   "f": [
+    "ref_whistle0.mp3",
+    "ref_whistle1.mp3"
+   ],
+   "v": 0.5
+  },
+  "kick": {
+   "f": [
+    "kick0.mp3",
+    "kick1.mp3"
+   ],
+   "v": 0.7
+  },
+  "catch": {
+   "f": [
+    "catch0.mp3",
+    "catch1.mp3"
+   ],
+   "v": 0.6
+  },
+  "drumline": {
+   "f": [
+    "drumline0.mp3"
+   ],
+   "v": 0.5
+  },
+  "stadium": {
+   "f": [
+    "stadium0.mp3"
+   ],
+   "v": 0.55,
+   "loop": "amb",
+   "len": 20
   }
  },
  "music": [

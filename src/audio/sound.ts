@@ -25,6 +25,20 @@ export class Sound {
   }
   private level(n: string, v: number, rate = 0, ease = .3) { const l = this.loops[n], t = this.ctx!.currentTime; if (!l) return; l.g.gain.setTargetAtTime(v * this.gainOf[n], t, ease); if (rate) l.s.playbackRate.setTargetAtTime(rate, t, .15); }
   volumes() { if (!this.ctx) return; const s = G.set, q = (x: number) => x <= 0 ? 0 : x * x; this.bus.master.gain.value = q(s.master); this.bus.music.gain.value = q(s.music) * .9; this.bus.sfx.gain.value = q(s.sfx); this.bus.amb.gain.value = q(s.amb); this.bus.ui.gain.value = q(s.sfx) * .8; }
+  /** Barber tools. The clippers run in a loop: 0 is off, 1 is humming, more is biting into hair. */
+  clippers(v: number) { if (this.ctx) this.level('clipper', Math.min(1, v * .7), v > 1 ? .88 : 1, .05); }
+  barber(n: 'snip' | 'spray') { this.smp(n, 1, undefined, 1, .08); }
+  /** Football. band is the drumline, and stadium (0 to 1) is how loud twenty thousand people are. */
+  ball(n: 'whistle' | 'kick' | 'catch' | 'hit' | 'ooh' | 'cheer' | 'band' | 'stadium', v = 1) {
+    if (!this.ctx) return; if (n === 'stadium') this.level('stadium', v, .94 + v * .08, .5); else if (n === 'hit') { this.smp('body_fall', v); this.smp('punch', v * .7); } else if (n === 'band') this.smp('drumline', v, undefined, 1, 0); else this.smp({ whistle: 'ref_whistle', kick: 'kick', catch: 'catch', ooh: 'crowd_ooh', cheer: 'crowd_cheer' }[n], v);
+  }
+  private siz?: GainNode;
+  /** Kitchens: a knife on a board, something cold on a hot grill, and a steady sizzle (0 to 1) that is filtered noise with random pops. */
+  kitchen(n: 'chop' | 'hiss' | 'sizzle', v = 1) {
+    const c = this.ctx; if (!c) return; if (n === 'chop') { this.smp('chess_knock', .5, undefined, 1.5, .12); return; }
+    if (!this.siz) { const b = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let pop = 0; for (let i = 0; i < d.length; i++) { if (Math.random() < 9e-4) pop = .6 + Math.random() * .9; pop *= .985; d[i] = (Math.random() * 2 - 1) * (.16 + pop); } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.siz = c.createGain(); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = .6; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.bus.sfx); s.start(); }
+    const g = this.siz.gain, t = c.currentTime; if (n === 'sizzle') g.setTargetAtTime(v * .16, t, .25); else { g.cancelScheduledValues(t); g.setTargetAtTime(.42, t, .02); g.setTargetAtTime(.1, t + .18, .25); }
+  }
   /** The fall in Red Square. */
   slip(n: 'squeak' | 'up' | 'down' | 'boom' | 'thud' | 'boing' | 'violin') {
     if (n === 'squeak') this.smp('slip_squeak', .8, undefined, 1, .15); else if (n === 'up') this.smp('whistle_up', 1, undefined, 1, .02); else if (n === 'down') this.smp('whistle_down', 1, undefined, 1, .02); else if (n === 'boing') this.smp('boing');
@@ -38,7 +52,7 @@ export class Sound {
   }
   ui(n: string) { this.smp('ui_' + n, 1, this.bus.ui, 1, .01); }
   crash(v: number) { this.smp('crash', v); }
-  /** S.S.: falling from the sky, landing, taking off, rushing past, eye beams, a car leaving the ground. */
+  /** Siddarth: falling from the sky, landing, taking off, rushing past, eye beams, a car leaving the ground. */
   hero(n: 'fall' | 'boom' | 'launch' | 'whoosh' | 'laser' | 'creak') {
     if (n === 'boom') { this.smp('rage_boom', .75, undefined, 1.1); this.smp('impact_heavy', 1); this.smp('crash', .5, undefined, 1, .06, .15); } else if (n === 'fall') this.smp('hero_whoosh', 1.2, undefined, .6); else if (n === 'laser') this.smp('hero_laser', 1, undefined, 1, .02, 0, 2.1); else this.smp('hero_' + n);
   }
@@ -58,6 +72,12 @@ export class Sound {
   hornAt(x: number, _y: number, z: number) { const d = Math.hypot(x - G.player.p.x, z - G.player.p.z); this.smp('horn', .98 / (1 + d * .12), undefined, 1, .12); }
   /** A goose somewhere near. v: how loud, 0 to 1. */
   honkAt(v: number) { this.smp('roy_honk', v, undefined, 1, .1); }
+  /** The rubber duck: two squeezed squeaks. */
+  /** One plucked guitar string, quieter further off. */
+  pluck(f: number, d = 0) { this.smp('roy_note', .34 / (1 + d * .12), undefined, f / 284, 0, 0, .5); }
+  duck() { for (const [t, f] of [[0, 2.1], [130, 2.5]]) setTimeout(() => this.smp('roy_honk', .8, undefined, f, .03), t); }
+  /** The fanfare car horn: six horn notes. */
+  carTune() { [0, .16, .32, .48, .72, .86].forEach((t, i) => setTimeout(() => this.smp('horn', .7, undefined, [1, 1, 1, 1.335, 1.26, 1.5][i], 0), t * 1000)); }
   bell() { this.smp('bikebell', 1, undefined, 1, .02); }
   /** A short hum when someone speaks in a speech bubble. p: how high the voice is. */
   voice(p: number, _len: number) { this.smp(p > 1.15 ? 'voice_f' : 'voice_m', .4, undefined, p > 1.15 ? 1 : p < .7 ? .85 : 1, .04); }

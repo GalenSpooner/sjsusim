@@ -72,18 +72,18 @@ export class Doll {
 }
 
 export class Rags {
-  private docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0;
+  docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0;
   /** The wet-brick disaster in Red Square. */
   slip = new Slip(this);
   /** True while the player is loose or getting up. */
   get down() { return !!this.mine || this.slip.on; }
   /** Only on plain campus ground: not in a match, a cutscene, a battle or in the air with a cape. */
   private ok() { const P = G.player; return G.playing && !G.game.scene && !G.royale.on && !G.titan.on && !G.mog.on && !G.chess.on && !G.ss.flying && !G.undead.on && (P.mode === 'foot' || P.mode === 'vehicle'); }
-  private has(n: Npc) { return this.docs.some(d => d.npc === n); }
+  has(n: Npc) { return this.docs.some(d => d.npc === n); }
 
   /** A pedestrian gets knocked over. */
-  hit(n: Npc, v: THREE.Vector3, quiet = false) {
-    if (this.has(n) || this.docs.length > (quiet ? 11 : 5)) return; v.clampLength(0, 15); const d = new Doll(n.p, v, n); this.docs.push(d); n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); G.snd.fall(quiet ? .6 : 1);
+  hit(n: Npc, v: THREE.Vector3, quiet = false, always = false) {
+    if (this.has(n) || !always && this.docs.length > (quiet ? 11 : 5)) return; v.clampLength(0, always ? 24 : 15); const d = new Doll(n.p, v, n); this.docs.push(d); n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); G.snd.fall(quiet ? .6 : 1);
   }
   /** Anything on wheels, or someone sprinting, runs into people. Returns true if anyone was hit. */
   ram(p: THREE.Vector3, f: THREE.Vector3, speed: number, reach = 1.15) {
@@ -95,7 +95,9 @@ export class Rags {
     return any;
   }
   /** The player comes off a ride at a wall. */
-  crash(f: THREE.Vector3, speed: number) { if (this.mine || this.cool > 0 || !this.ok()) return false; this.tumble(new V(f.x * speed * .6, 3.4, f.z * speed * .6)); return true; }
+  /** In a race nobody is thrown off: a crash only costs speed. */
+  get racing() { const p = G.race.s.phase as string; return !!G.trials.run || !!G.race.mine && p === 'run'; }
+  crash(f: THREE.Vector3, speed: number) { if (this.racing || this.mine || this.cool > 0 || !this.ok()) return false; this.tumble(new V(f.x * speed * .6, 3.4, f.z * speed * .6)); return true; }
   /** The player is thrown or falls. */
   tumble(v: THREE.Vector3, max = 16) {
     const P = G.player; if (this.mine || !this.ok()) return; v.clampLength(0, max); const d = this.mine = new Doll(P.person, v); this.first = P.first; P.first = false; if (G.veh.cur) G.veh.leave(true); P.rag = true; P.mode = 'busy'; P.col.setEnabled(false); P.person.stands(false); P.emote('Idle_Loop', .01); G.snd.fall(1.2);
@@ -103,7 +105,7 @@ export class Rags {
   }
 
   /** Thrown high, off a ride too. Returns false when the player cannot be knocked over now. */
-  launch(v: THREE.Vector3) { if (this.down || this.cool > 0 || G.player.frozen || !this.ok()) return false; this.tumble(v, 30); return !!this.mine; }
+  launch(v: THREE.Vector3) { if (this.racing || this.down || this.cool > 0 || G.player.frozen || !this.ok()) return false; this.tumble(v, 30); return !!this.mine; }
   /** True when a passing rider may knock the player down: on foot, and not just up from the last time. */
   get open() { return !this.down && this.cool <= 0 && G.player.mode === 'foot' && !G.player.frozen && this.ok(); }
   /** Riders on campus, and other players riding or sprinting, knock down whoever they run into. */
