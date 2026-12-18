@@ -51,7 +51,7 @@ Every kind of message has its own rate limit, one connection has a limit for all
 
 ## Voice chat
 
-B turns it on. People are at full volume up to 13 feet away, fade out, and are silent at 100 feet. Walls muffle them. Sound goes directly between players. If two players cannot reach each other directly within six seconds, their voices go through the game server at lower quality. Nothing is recorded. The people list (Tab) has a mute and a hide button for each person.
+Voice is closed unless the server sets `VOICE_ENABLED=true`. When it is on, B turns it on. People are at full volume up to 13 feet away, fade out, and are silent at 100 feet. Walls muffle them. Sound goes directly between players. If two players cannot reach each other directly within six seconds, their voices go through the game server at lower quality. Nothing is recorded. The people list (Tab) has a mute and a hide button for each person.
 
 ## Lemon scooter racing
 

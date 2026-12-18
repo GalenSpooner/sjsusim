@@ -28,4 +28,6 @@ export const config = {
   httpRate: int(process.env.HTTP_RATE, 300), httpBurst: int(process.env.HTTP_BURST, 6000),
   /** Check movement on the server (server/move.js). Only tests turn it off. */
   moveCheck: process.env.MOVE_CHECK !== 'false',
+  /** Proximity voice is closed unless explicitly enabled after relay-only TURN is configured. */
+  voiceEnabled: process.env.VOICE_ENABLED === 'true',
 };
