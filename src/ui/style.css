@@ -342,3 +342,9 @@ input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;b
 .mcross.hit { filter: brightness(1.6) drop-shadow(0 0 6px #fff); scale: 1.25; }
 .wsuh[hidden], .wsuveil[hidden], .wsured[hidden], .wsutitle[hidden], .wsutown[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .wsutitle, .wsul { animation: none; } }
+
+/* the battery of the car being chased (mission/secret.ts) */
+.fmbar { position: absolute; left: 50%; top: 22px; width: min(340px, 60vw); height: 12px; margin-left: calc(min(340px, 60vw) / -2); background: #0009; border-radius: 6px; overflow: hidden; pointer-events: none; }
+.fmbar i { display: block; height: 100%; background: #9a6cff; transform-origin: left; }
+.fmbar.far i { background: #e0523f; }
+.fmbar[hidden] { display: none; }

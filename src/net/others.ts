@@ -1,5 +1,6 @@
 /** Everyone else on campus: smooth movement between updates, name tags, speech bubbles and what they ride. */
-import { CARS, WIRE, PAINT } from '../vehicles/models';
+import { helm } from '../vehicles/racer';
+import { CARS, SECRET, WIRE, PAINT } from '../vehicles/models';
 import { SEAT } from '../vehicles/jokes';
 import { sitOn } from '../vehicles/drive';
 import { trails } from '../vehicles/trail';
@@ -47,7 +48,7 @@ export class Other {
   private unpose() { const p = this.person; if (p && this.pose) { endPose(p); p.inner.rotation.set(0, 0, 0); p.inner.position.set(0, 0, 0); } this.pose = ''; }
   /** The car this player drives, as drawn. */
   get car() { return this.veh?.kind.startsWith('car:') ? { g: this.veh.g as THREE.Object3D, type: this.veh.kind.split(':')[1] } : null; }
-  private wheels(kind: string) { if ((this.veh?.kind ?? '') === kind) return; this.veh?.free(); this.veh = undefined; this.unpose(); if (kind) { const [k, type, pc] = kind.split(':'); this.veh = { kind, ...(k === 'car' ? G.veh.spare(type, CARS[type]?.paint ? PAINT[+pc] ?? PAINT[0] : '#ffffff') : G.veh.spare(kind.split('!')[0], kind === 'bike' ? '#3f6f8f' : kind === 'scooter!' ? PURPLE_PAINT : kind === 'scooter' ? LEMON_PAINT : '#7a3b2e')) }; G.scene.add(this.veh.g); } }
+  private wheels(kind: string) { if ((this.veh?.kind ?? '') === kind) return; this.veh?.free(); this.veh = undefined; this.unpose(); if (this.person) helm(this.person, false); if (kind) { const [k, type, pc] = kind.split(':'); this.veh = { kind, ...(k === 'car' ? G.veh.spare(type, CARS[type]?.paint ? PAINT[+pc] ?? PAINT[0] : '#ffffff') : G.veh.spare(kind.split('!')[0], kind === 'bike' ? '#3f6f8f' : kind === 'scooter!' ? PURPLE_PAINT : kind === 'scooter' ? LEMON_PAINT : '#7a3b2e')) }; G.scene.add(this.veh.g); } }
   update(dt: number, now: number) {
     const s = this.s = this.sample(now), p = this.person; if (!s) { if (p) p.root.visible = false; return; } const px = this.x, py = this.y, pz = this.z, far = Math.hypot(s.x - px, s.z - pz) > 14, c = G.cam.position; this.x = s.x; this.y = s.y; this.z = s.z; this.yaw = s.yaw; this.dist = Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z);
     this.sp = far ? 0 : lerp(this.sp, Math.hypot(s.x - px, s.z - pz) / dt, damp(10, dt)); this.vy = far ? 0 : lerp(this.vy, (s.y - py) / dt, damp(14, dt)); this.talk = s.talk ? .35 : this.talk - dt;
@@ -59,7 +60,7 @@ export class Other {
     // in a car only the car shows, at the shared position
     if (s.mode === 'transit' && s.car === 255) { const w = G.pizza.seat(this.info.pid); R.visible = this.seen; if (w) { R.position.copy(w.p); this.x = w.p.x; this.y = w.p.y; this.z = w.p.z; } else R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play('Idle_Loop', .2); p.update(dt); p.stands(false); return; }
     if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
-    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); sitOn(p, this.veh.g, seat, G.t, this.sp); p.update(dt); } return; }
+    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
     if (this.puppet.has(now - DELAY, s.body)) { if (!this.puppet.on) this.unpose(); this.puppet.show(p, now - DELAY); p.stands(false); this.hold = 0; return; } this.puppet.stop();
     this.hold += dt; if (!this.seen) return; const slow = this.dist > 60 ? 3 : this.dist > 20 && !ride && s.mode !== 'fly' && !s.wall && !s.flip ? 2 : 1; if (++this.tick % slow) { if (!ride && s.mode !== 'fly') { R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); } return; } const step = Math.min(.2, this.hold); this.hold = 0;
     if (ride) {

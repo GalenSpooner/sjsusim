@@ -41,6 +41,12 @@ export class World {
   loose(x: number, y: number, z: number, r: number, kinds: Record<string, unknown>): Prop | null { let b: Prop | null = null, bd = r; for (const n in this.pools) if (n in kinds) { const pad = n === 'bench' || n === 'picnic' ? .7 : .2; for (const [key, a] of this.pools[n].items) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z) - pad; if (d < bd && a[i + 4] > 0 && Math.abs(a[i + 1] - y) < 1.5) { bd = d; b = { n, x: a[i], z: a[i + 2], key }; } } } return b; }
   /** Takes a prop out of the world, or puts it back. */
   hide(p: Prop, gone: boolean) { const id = pid(p.n, p.x, p.z); if (!p.key) return; if (gone) this.lifted.add(id); else this.lifted.delete(id); const a = this.pools[p.n]?.items.get(p.key); if (a) for (let i = 0; i < a.length; i += 8) if (Math.abs(a[i] - p.x) < .05 && Math.abs(a[i + 2] - p.z) < .05) a[i + 4] = gone ? 0 : 1; for (const b of this.chunks.get(p.key)?.bodies ?? []) { const t = b.translation(); if (Math.abs(t.x - p.x) < .05 && Math.abs(t.z - p.z) < .05) b.setEnabled(!gone); } }
+  /** Every kind of prop, for loose(). */ get propKinds(): Record<string, unknown> { return this.pools; }
+  /** Pulls up the nearest tree within r: a loose copy to throw about, and put() to plant it again. */
+  uproot(x: number, y: number, z: number, r: number) {
+    const t = this.trees.find(x, y, z, r); if (!t) return null; const body = (on: boolean) => { for (const b of this.chunks.get(t.key)?.bodies ?? []) { const q = b.translation(); if (Math.abs(q.x - t.x) < .05 && Math.abs(q.z - t.z) < .05) b.setEnabled(on); } }, l = this.trees.copy(t); t.it[t.i + 3] = 0; body(false);
+    return { o: l.o, free: l.free, x: t.x, y: t.y, z: t.z, h: t.h, put: () => { t.it[t.i + 3] = t.h; body(true); } };
+  }
   propMeshes(n: string) { return this.pools[n].meshes; }
   bush(x: number, z: number, r = .5): [number, number, number] | null { for (let t = 0; t < 4; t++) for (const a of this.scatter[t]?.items.values() ?? []) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < r + a[i + 4] * .6) return [a[i], a[i + 2], a[i + 4]]; } return null; }
   async init(progress: (p: number, s: string) => void) {

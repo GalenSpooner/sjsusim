@@ -167,7 +167,7 @@ export class Errands {
   }
   /** The dealer: Jerimiah's cars. A bought car is parked in the lot, and the Garage app can call it to you. */
   private async dealer() {
-    const L = SHOP.filter(i => i.kind === 'car'), lv = G.econ.level, i = await G.ui.choose(`Jerimiah Motors · you have ${usd(G.s.money)}`, [...L.map(c => `${c.n} · ${usd(c.price)}${G.s.owned.includes(c.id) ? ' · yours' : lv < c.lvl ? ` · level ${c.lvl}` : ''}`), 'Just looking']);
+    const L = SHOP.filter(i => i.kind === 'car' && !i.secret), lv = G.econ.level, i = await G.ui.choose(`Jerimiah Motors · you have ${usd(G.s.money)}`, [...L.map(c => `${c.n} · ${usd(c.price)}${G.s.owned.includes(c.id) ? ' · yours' : lv < c.lvl ? ` · level ${c.lvl}` : ''}`), 'Just looking']);
     const c = L[i]; if (!c) return; if (G.s.owned.includes(c.id)) { G.ui.toast('You already own that one. Your Garage app can bring it to you.', 'note'); return; } if (lv < c.lvl) { G.ui.toast(`That one needs level ${c.lvl}.`, 'warn'); return; }
     if (!G.econ.spend(c.price, `Jerimiah Motors: ${c.n}`)) return; G.s.owned.push(c.id); const [cx, cz] = LOT; G.veh.park(c.car![0], G.s.carPaint[c.id] ?? c.car![1], cx - 6, G.world.T.at(cx - 6, cz - 8), cz - 8, Math.PI / 2, c.id); G.ui.banner('Sold!', `${c.n}. It is parked in the lot. Keys are in it.`); void G.game.save();
   }

@@ -121,6 +121,8 @@ Yellow Lemon scooters are parked all over campus; the Lemon app finds the neares
 
 Buy them at Jerimiah Motors or in Dawgmart, then call yours over from the **Garage** app.
 
+There is one more car. It is not for sale, it is not on the map, and it is behind a locked door somewhere on campus.
+
 ### Buses
 
 Dawg Metro route 45 loops the U District with four stops. Press `E` at the front door while it waits. Inside you can walk the aisle, sit, and get off at any stop.

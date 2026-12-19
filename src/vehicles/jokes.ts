@@ -7,7 +7,7 @@ import { bakedMat, type Baked } from '../core/assets';
 import { blob } from '../npc/blob';
 
 export const JOKES = ['couch', 'hotdog', 'swan'] as const;
-export const SEAT: Record<string, [number, number, number]> = { couch: [-.58, .66, .02], hotdog: [0, 1.36, -.18], swan: [0, .74, -.42] };
+export const SEAT: Record<string, [number, number, number]> = { couch: [-.58, .66, .02], hotdog: [0, 1.36, -.18], swan: [0, .74, -.42], uwfm: [0, -.02, -.29] };
 type V = [number, number, number];
 const CELL = 256, COLS = 4, NAMES = ['velvet', 'wood', 'tyre', 'steel', 'bun', 'sausage', 'mustard', 'feather', 'orange', 'black', 'gold', 'red', 'glass', 'leather', 'shade', 'plate'] as const;
 type Stuff = typeof NAMES[number];
