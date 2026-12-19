@@ -13,13 +13,14 @@ import { Skate } from './skate';
 import { Drive } from './drive';
 import { skids } from './skid';
 import { push, type Box } from './hit';
-import { CARS, DRIVING, PAINT, PARKED, WIRE, loadVehicles, rideMesh } from './models';
+import { helm } from './racer';
+import { CARS, DRIVING, PAINT, PARKED, SECRET, WIRE, loadVehicles, rideMesh } from './models';
 import { JOKES, SEAT } from './jokes';
 import { trails } from './trail';
 
 export interface NavEdge { a: number; b: number; p: number[]; l: number; w: number; c: string; o?: number; la?: number; n?: string; y?: number[]; s?: number }
 export interface NavGraph { n: number[]; e: NavEdge[]; adj: number[][] }
-export interface Ride { kind: 'bike' | 'scooter' | 'board' | 'car'; type: string; pos: THREE.Vector3; yaw: number; speed: number; camH: number; camD: number; seat?: THREE.Vector3; group: THREE.Group; color: string; /** How far the nose is turned from the way it is going. */ slip: number; /** +1 or -1 while drifting. */ drift: number; charge: number; marking: boolean }
+export interface Ride { kind: 'bike' | 'scooter' | 'board' | 'car'; type: string; pos: THREE.Vector3; yaw: number; speed: number; camH: number; camD: number; /** Extra field of view, in degrees. */ fov?: number; seat?: THREE.Vector3; group: THREE.Group; color: string; /** How far the nose is turned from the way it is going. */ slip: number; /** +1 or -1 while drifting. */ drift: number; charge: number; marking: boolean }
 import { CityBuses } from './citybus';
 interface Car { type: string; color: number; e: number; d: 1 | -1; s: number; v: number; next: [number, 1 | -1] | null; p: THREE.Vector3; yaw: number; pitch: number; max: number; wait: number; col?: RAPIER.Collider; lock?: number; honk: number; roll: number; /** How long it has been letting others by. */ held?: number; /** City buses: the last stop served, and how long this one has been waiting. */ served?: string; rest?: number }
 
@@ -36,7 +37,7 @@ export class Vehicles {
   async init() {
     const n = await (await fetch('data/nav.json')).json(); this.car = graph(n.car); this.mapLanes(); this.sig = new Signals(n.sig); this.city(n, await (await fetch('data/nav_outer.json')).json()); this.city(n, await (await fetch('data/roads_wide.json')).json(), false); this.car = graph(n.car); G.crowd.graph = graph(n.ped);
     await loadVehicles(); for (const [k, f] of [['bike', 'bikeA'], ['scooter', 'scooter'], ['board', 'board']]) this.RB[k] = await loadBaked(f);
-    for (const t of new Set([...PARKED, ...JOKES])) { const b = CARS[t].b; this.pools[t] = new Pool(G.scene, [{ g: b.g, m: b.m }], 26, 30, true, true); this.pools[t + '+'] = new Pool(G.scene, [{ g: b.lod!, m: b.m }], 110, 260, true, true, 30); }
+    for (const t of new Set([...PARKED, ...JOKES, SECRET])) { const b = CARS[t].b; this.pools[t] = new Pool(G.scene, [{ g: b.g, m: b.m }], 26, 30, true, true); this.pools[t + '+'] = new Pool(G.scene, [{ g: b.lod!, m: b.m }], 110, 260, true, true, 30); }
     for (const t in CARS) { if (t in SEAT) continue; /* nobody else drives these */ const b = CARS[t].b; this.tm[t] = [b.g, b.lod ?? b.g].map((g, i) => { const q = g.clone(), n = i ? 16 : 10; q.setAttribute('aRoll', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const m = new THREE.InstancedMesh(q, b.roll, n); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); G.scene.add(m); return m; }); }
     const S = this.RB.scooter, B = this.RB.bike; this.sPool = new Pool(G.scene, [{ g: S.g, m: S.m }], 60, 28, true, true); this.sFar = new Pool(G.scene, [{ g: S.lod!, m: S.m }], 120, 120, true, true, 28); this.bPool = new Pool(G.scene, [{ g: B.g, m: B.m }], 40, 18, true, true); this.bFar = new Pool(G.scene, [{ g: B.lod!, m: B.m }], 160, 90, false, true, 18);
   }
@@ -94,6 +95,13 @@ export class Vehicles {
   }
   /** Parks a scooter or bike wherever it is told to. */
   putSmall(kind: 'scooter' | 'bike', color: string, c = 0) { return (x: number, y: number, z: number, rot: number) => { const k = Math.floor(x / 128) + '_' + Math.floor(z / 128); if (kind === 'scooter') this.scooters.get(k)?.push({ x, y, z, rot, c: color }); else this.bikes.get(k)?.push({ x, y, z, rot, c: typeof c === 'number' ? c : 0 }); this.syncSmall(k); }; }
+  /** Takes every car the box touches off the road, for the secret car to send flying. put() gives a parked one back. */
+  knock(me: Box) {
+    const o: { type: string; color: string; x: number; y: number; z: number; yaw: number; put?: () => void }[] = [], hit = (x: number, y: number, z: number, yaw: number, type: string) => Math.abs(x - me.x) < 9 && Math.abs(z - me.z) < 9 && Math.abs(y - me.y) < 2.4 && !!push(me, { x, y, z, yaw, l: CARS[type].len / 2, w: CARS[type].w / 2 }), col = (type: string, c: number) => CARS[type].paint ? PAINT[c] ?? PAINT[0] : '#ffffff';
+    for (const l of this.parked.values()) for (const c of l) if (!c.gone && hit(c.x, c.y, c.z, c.rot, c.type)) o.push({ type: c.type, color: col(c.type, c.color), x: c.x, y: c.y, z: c.z, yaw: c.rot, put: this.takeParked(c) });
+    for (let i = this.traffic.length - 1; i >= 0; i--) { const c = this.traffic[i]; if (hit(c.p.x, c.p.y, c.p.z, c.yaw, c.type)) { o.push({ type: c.type, color: col(c.type, c.color), x: c.p.x, y: c.p.y, z: c.p.z, yaw: c.yaw }); this.rmCar(c); this.traffic.splice(i, 1); } }
+    return o;
+  }
   /** Takes a parked car out of the street; the returned function puts it back. */
   takeParked(c: object) { const show = (gone: boolean) => { for (const [k, l] of this.parked) for (const q of l) if (q === c) { q.gone = gone; if (gone) { if (q.col) G.phys.removeCollider(q.col, false); q.col = undefined; } else if (!q.col) q.col = this.box(q.type, q.x, q.y, q.z, q.rot); this.syncParked(k); } }; show(true); return () => show(false); }
   private syncSmall(key: string) { const a: number[] = [], b: number[] = [], C = ['#2c5a78', '#a8322a', '#2f7a56', '#d9a93a', '#5a3f96', '#26292c'], c = new THREE.Color(); for (const s of this.scooters.get(key) ?? []) if (!s.gone) { const q = s.c ? c.set(s.c) : LEMON; a.push(s.x, s.y, s.z, s.rot, 1, q.r, q.g, q.b); } for (const s of this.bikes.get(key) ?? []) if (!s.gone) { c.set(C[s.c]); b.push(s.x, s.y, s.z, s.rot, 1, c.r, c.g, c.b); } const A = new Float32Array(a), B = new Float32Array(b); this.sPool.items.set(key, A); this.sFar.items.set(key, A); this.bPool.items.set(key, B); this.bFar.items.set(key, B); }
@@ -122,6 +130,8 @@ export class Vehicles {
     const car = !!CARS[type] && !this.RB[type], r: Ride = { kind: car ? 'car' : type as 'bike', type, pos: new THREE.Vector3(x, y, z), yaw: rot, speed: 0, camH: 1.45, camD: 4.2, group: g, color, slip: 0, drift: 0, charge: 0, marking: false }; this.cur = r; P.mode = 'vehicle'; P.person.root.visible = true; this.lean = this.air = this.vy = this.pitch = 0; this.flip.reset(); this.jumped = this.wr.on = false; this.wr.k = 0; this.up.copy(r.pos); g.position.copy(r.pos);
     P.hideBody = false; P.teleport(x, y, z, rot); this.roll = this.land = 0; if (type === 'board') this.sk.start(r); if (car) { this.dr.start(r); r.camH = 2.3; r.camD = 6.5 + CARS[type].len * .4; P.hideBody = !SEAT[type]; } if (type === 'scooter') G.snd.ui('scooter'); emit('ride', { kind: type });
   }
+  /** Sends things flying for the secret car, whoever drives it. */
+  get smash() { return this.dr.wild.smash; }
   /** Whose car the player is driving: a shop item id for one they own, or a mission's name. Kept when it is parked again. */
   owned?: string;
   /** Parks a car at x, y, z facing rot. own marks it as the player's (no crime to drive it). Returns the parked entry. */
@@ -130,7 +140,7 @@ export class Vehicles {
   unpark(own: string) { for (const [k, l] of this.parked) { const i = l.findIndex(c => (c as { own?: string }).own === own && !c.gone); if (i >= 0) { const c = l[i]; if (c.col) G.phys.removeCollider(c.col, false); l.splice(i, 1); this.syncParked(k); return true; } } return false; }
   leave(force = false) {
     const r = this.cur; if (!r) return; void force; skids.lift('me'); trails.stop('me'); G.snd.skid(0); const P = G.player, x = r.pos.x, z = r.pos.z, y = r.pos.y;
-    (this.ride?.material as THREE.Material | undefined)?.dispose(); this.ride?.geometry.dispose(); this.ride = undefined; endPose(P.person); r.group.removeFromParent(); this.cur = undefined; P.mode = 'foot'; P.hideBody = false; P.col.setEnabled(true); P.person.inner.rotation.set(0, 0, 0); P.person.inner.position.set(0, 0, 0); P.person.play('Idle_Loop', .15);
+    (this.ride?.material as THREE.Material | undefined)?.dispose(); this.ride?.geometry.dispose(); this.ride = undefined; endPose(P.person); helm(P.person, false); this.dr.wild.stop(); r.group.removeFromParent(); this.cur = undefined; P.mode = 'foot'; P.hideBody = false; P.col.setEnabled(true); P.person.inner.rotation.set(0, 0, 0); P.person.inner.position.set(0, 0, 0); P.person.play('Idle_Loop', .15);
     const fy = P.floor(x, y + 1.6, z, 8); P.speed = 0;
     // step off to whichever side is free, so nobody is left standing in the thing they rode
     const w = r.kind === 'board' ? 0 : CARS[r.type] ? CARS[r.type].w / 2 + .5 : .62, up = new THREE.Vector3(x, fy + 1, z), at = [1, -1].map(k => [x - Math.cos(r.yaw) * w * k, z + Math.sin(r.yaw) * w * k]).find(([a, b]) => Math.abs(P.floor(a, fy + 1.6, b, 4) - fy) < .45 && !G.phys.castRay(new G.R.Ray(up, { x: (a - x) / (w || 1), y: 0, z: (b - z) / (w || 1) }), w + .25, true, undefined, grp(CG.CHAR, CG.BUILD | CG.PROP | CG.CAR))) ?? [x, z];
@@ -143,7 +153,7 @@ export class Vehicles {
     const r = this.cur, I = G.input, P = G.player;
     if (r) this.small(r, dt);
     if (I.consume('ride') && !P.frozen) { if (r) this.leave(); else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
-    this.sig?.update(dt); this.trafficUpdate(dt); this.drawPools();
+    this.dr.wild.smash.update(dt); this.sig?.update(dt); this.trafficUpdate(dt); this.drawPools();
   }
   /** Riding along a wall after a jump: n points out of the wall, side is 1 when it is on the left, spent remembers walls used since touching the ground. */
   private wr = { on: false, side: 1, t: 0, k: 0, n: new THREE.Vector3(), d: 1, spent: [] as THREE.Vector3[], again: 0 };

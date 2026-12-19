@@ -61,7 +61,7 @@ export const SHIFT = 45;
 export const RESPRAY = 60;
 
 /** Things to buy. lvl is the level that allows it; money pays for it. */
-export interface Item { id: string; n: string; kind: 'scooter' | 'car' | 'tune' | 'pet' | 'outfit' | 'silly'; price: number; lvl: number; note?: string; /** For cars: the model (CARS in vehicles/models.ts) and paint index. */ car?: [string, number] }
+export interface Item { id: string; n: string; kind: 'scooter' | 'car' | 'tune' | 'pet' | 'outfit' | 'silly'; price: number; lvl: number; note?: string; /** For cars: the model (CARS in vehicles/models.ts) and paint index. */ car?: [string, number]; /** Not for sale and not mentioned anywhere: see mission/secret.ts. */ secret?: boolean }
 export const SHOP: Item[] = [
   { id: 'horn-duck', n: 'Rubber duck horn', kind: 'scooter', price: 25, lvl: 1, note: 'Your Lemon scooter quacks' },
   { id: 'paint-purple', n: 'Purple scooter paint', kind: 'scooter', price: 40, lvl: 1, note: 'Any Lemon you ride turns purple' },
@@ -86,6 +86,7 @@ export const SHOP: Item[] = [
   { id: 'car-hydro', n: 'Hydraulics', kind: 'tune', price: 1200, lvl: 9, note: 'The backflip key makes your cars hop' },
   { id: 'car-couch', n: 'Motorized couch', kind: 'car', price: 5000, lvl: 10, car: ['couch', 0], note: 'Seats three. Steers like one.' },
   { id: 'car-hotdog', n: 'Hot dog car', kind: 'car', price: 12000, lvl: 13, car: ['hotdog', 0], note: 'Mustard included' },
+  { id: 'car-uwfm', n: 'UWFM 5', kind: 'car', price: 0, lvl: 0, car: ['uwfm', 0], note: 'Hold sprint for more. Hold the handbrake in a corner, let go for a boost. Walls are roads', secret: true },
   { id: 'car-swan', n: 'Swan boat with wheels', kind: 'car', price: 15000, lvl: 15, car: ['swan', 0], note: 'Never touched water' },
 ];
 
@@ -100,6 +101,6 @@ for (const k in MISSIONS) if (MISSIONS[k].lvl > 1) UNLOCKS.push(MISSIONS[k]);
 for (const j of JOBS) UNLOCKS.push({ lvl: j.lvl, n: `Job: ${j.n} at ${j.place}` });
 
 /** What becomes allowed at level n. */
-export const unlocksAt = (n: number) => [...SHOP.filter(i => i.lvl === n).map(i => i.n), ...UNLOCKS.filter(u => u.lvl === n).map(u => u.n)];
+export const unlocksAt = (n: number) => [...SHOP.filter(i => i.lvl === n && !i.secret).map(i => i.n), ...UNLOCKS.filter(u => u.lvl === n).map(u => u.n)];
 /** The level reached with xp points. */
 export const levelOf = (xp: number) => { let l = 1; while (l < LEVELS.length && xp >= LEVELS[l]) l++; return l; };
