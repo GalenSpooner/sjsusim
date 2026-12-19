@@ -2,21 +2,25 @@
  * The player's capsule carries the car; walls stop it by a probe as wide as the car. Other players see the car (mode 'car'); they can never be run over. */
 import * as THREE from 'three';
 import { G, clamp, damp, emit, lerp } from '../core/ctx';
-import { CARS } from './models';
+import { CARS, SECRET } from './models';
 import { CG, grp } from '../world/world';
 import type { Ride } from './vehicles';
 import { SEAT } from './jokes';
 import type { Person } from '../npc/chars';
 import { push, sweep, type Box } from './hit';
 import { Flip } from './ride';
+import { helm } from './racer';
+import { Wild } from './wild';
 
 const V3 = THREE.Vector3;
 export class Drive {
+  /** The secret car drives by its own rules. */ wild = new Wild();
   private steer = 0; private pitch = 0; private roll = 0; private up = new V3(); private vy = -2; private hit = 0; wheel = 0; private flip = new Flip(); private air = 0; private off = new V3();
-  start(r: Ride) { this.steer = this.pitch = this.roll = this.wheel = this.hit = 0; this.vy = -2; this.up.copy(r.pos); this.flip.reset(); this.air = 0; }
+  start(r: Ride) { this.wild.stop(); this.steer = this.pitch = this.roll = this.wheel = this.hit = 0; this.vy = -2; this.up.copy(r.pos); this.flip.reset(); this.air = 0; }
   /** What goes out to other players. */
-  wire(r: Ride) { void r; return { lean: this.roll + this.hr, pitch: this.pitch + this.hp, push: 0, trick: 0, flip: this.flip.on ? this.flip.a : 0 }; }
+  wire(r: Ride) { if (r.type === SECRET && this.wild.live) return this.wild.wire(); return { lean: this.roll + this.hr, pitch: this.pitch + this.hp, push: 0, trick: 0, flip: this.flip.on ? this.flip.a : 0 }; }
   step(r: Ride, dt: number, mesh: THREE.InstancedMesh | undefined, hold: boolean) {
+    if (r.type === SECRET && !G.rag.racing) { const sp = this.wild.step(r, dt, mesh, hold); sitOn(G.player.person, r.group, SEAT[SECRET], G.t, sp, true); return; } if (this.wild.live) { this.wild.stop(); this.start(r); r.speed = Math.min(r.speed, 24); r.fov = 0; }
     const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), max = (c.len > 6 ? 17 : r.type === 'couch' ? 19 : 24) * up.top * (I.held('sprint') ? 1.15 : 1), f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2);
     if (hold) r.speed = 0;
     // throttle forward, brake then reverse backward, rolls to a stop with neither
@@ -45,7 +49,7 @@ export class Drive {
     if (G.rag.ram(P.p, f, sp, c.len * .5 + .3)) { r.speed *= .85; emit('crime', { k: 'ram', x: P.p.x, z: P.p.z }); P.shake = Math.max(P.shake, .2); }
     if (I.consume('horn')) { if (up.horn) G.snd.carTune(); else G.snd.horn(); } if (up.hydro) this.bounce(dt, P.ground && I.consume('flip') && !P.frozen); else this.hy = this.hp = this.hr = 0;
     r.pos.copy(P.p); P.yaw = r.yaw; P.speed = sp; this.up.set(P.p.x, Math.abs(P.p.y - this.up.y) > .8 ? P.p.y : lerp(this.up.y, P.p.y, damp(14, dt)), P.p.z); r.group.position.copy(this.up); r.group.position.y += this.hy;
-    this.pitch = lerp(this.pitch, P.ground ? -Math.atan2(slope, 4) - G.kart.tilt(P.p.x, P.p.z, r.yaw) : clamp(-this.vy * .04, -.3, .22), damp(P.ground ? 14 : 4, dt)); this.roll = lerp(this.roll, clamp(this.steer * r.speed * .02, -.08, .08), damp(5, dt)); r.group.rotation.set(this.pitch + this.hp, r.yaw, -(this.roll + this.hr), 'YXZ'); if (this.flip.on) this.flip.apply(r.group, .75); const seat = SEAT[r.type]; if (seat) sitOn(P.person, r.group, seat, G.t, sp);
+    this.pitch = lerp(this.pitch, P.ground ? -Math.atan2(slope, 4) - G.kart.tilt(P.p.x, P.p.z, r.yaw) : clamp(-this.vy * .04, -.3, .22), damp(P.ground ? 14 : 4, dt)); this.roll = lerp(this.roll, clamp(this.steer * r.speed * .02, -.08, .08), damp(5, dt)); r.group.rotation.set(this.pitch + this.hp, r.yaw, -(this.roll + this.hr), 'YXZ'); if (this.flip.on) this.flip.apply(r.group, .75); const seat = SEAT[r.type]; if (seat) sitOn(P.person, r.group, seat, G.t, sp, r.type === SECRET);
     this.wheel += r.speed * dt / (c.b.ax?.[2] ?? .32); if (mesh) { const at = mesh.geometry.attributes.aRoll as THREE.InstancedBufferAttribute | undefined; if (at) { at.array[0] = this.wheel % (Math.PI * 10); at.needsUpdate = true; } const st = mesh.geometry.attributes.aSteer as THREE.InstancedBufferAttribute | undefined; if (st) { st.array[0] = this.steer; st.needsUpdate = true; } }
     /* an electric hum */ G.snd.roll('scooter', sp * .45, P.ground); G.s.stats.driven = (G.s.stats.driven ?? 0) + sp * dt;
   }
@@ -67,4 +71,4 @@ export class Drive {
 /** Height of the seat the sitting animations were made for. */
 const SIT = .47;
 /** Sits a driver on an open vehicle: the couch, the hot dog or the swan. g is the vehicle's object in the scene. */
-export function sitOn(p: Person, g: THREE.Object3D, seat: [number, number, number], t: number, v: number) { p.play('Driving_Loop', .15); g.updateMatrixWorld(); p.root.position.set(seat[0], seat[1] - SIT + Math.abs(Math.sin(t * 11)) * Math.min(.012, v * .001), seat[2]).applyMatrix4(g.matrixWorld); p.root.quaternion.copy(g.quaternion); }
+export function sitOn(p: Person, g: THREE.Object3D, seat: [number, number, number], t: number, v: number, race = false) { helm(p, race); p.play('Driving_Loop', .15); g.updateMatrixWorld(); p.root.position.set(seat[0], seat[1] - SIT + Math.abs(Math.sin(t * 11)) * Math.min(.012, v * .001), seat[2]).applyMatrix4(g.matrixWorld); p.root.quaternion.copy(g.quaternion); }

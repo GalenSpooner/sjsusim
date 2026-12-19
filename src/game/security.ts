@@ -2,6 +2,7 @@
  * Officers walk around near the player. A crime one of them sees adds a star, up to three: one star and they jog after you, two and they sprint and more join, three and a patrol cart comes and they dive at you.
  * Getting caught costs money (FINE in econ.data.ts), never below zero. Break line of sight long enough, stand in a crowd, or change clothes out of sight to lose them.
  * Officer Bramble is your nemesis: each catch promotes them and they get more dramatic. */
+import { SECRET } from '../vehicles/models';
 import { CLOTHES } from './gear';
 import * as THREE from 'three';
 import { G, damp, lerp, on } from '../core/ctx';
@@ -57,7 +58,7 @@ export class Security {
       if (c.dive) { c.dive += dt; const k = Math.min(1, dt * 8); c.x = lerp(c.x, pp.x, k); c.z = lerp(c.z, pp.z, k); c.p.play('Jump_Loop', .1); if (c.dive > .6) c.dive = 0; }
       else { this.step(c, d, sp, dt); c.p.play(c.w.v > .3 ? clip : 'Idle_Loop', .25); }
       if (c.dive) { c.y = lerp(c.y, T.at(c.x, c.z), damp(12, dt)); c.w.put(new V3(c.x, c.y, c.z), c.yaw); } c.p.root.position.set(c.x, c.y, c.z); c.p.root.rotation.y = c.yaw; c.p.update(dt);
-      if (this.stars && toP < (c.dive ? 1.6 : 1.1) && Math.abs(pp.y - c.y) < 1.6 && (P.speed < 4.5 || c.dive) && G.t > this.caught) this.catch(c);
+      if (this.stars && toP < (c.dive ? 1.6 : 1.1) && Math.abs(pp.y - c.y) < 1.6 && (P.speed < 4.5 || c.dive) && G.veh.cur?.type !== SECRET && G.t > this.caught) this.catch(c);
     });
     this.cartStep(dt, anySee);
     if (this.stars) { if (anySee) { this.hidden = 0; this.seenAt.copy(pp); } else { const crowd = G.crowd.list.filter(q => q.on && Math.hypot(q.x - pp.x, q.z - pp.z) < 3).length >= 3; this.hidden += dt * (crowd ? 2 : 1); if (this.hidden > LOSE[this.stars]) this.clear(crowd ? 'You blend into the crowd. Lost them.' : 'Lost them.'); } }
@@ -84,7 +85,7 @@ export class Security {
     let line = `Officer ${c.n} catches you. Fine: ${usd(fine)}.`; if (c.nem) { const r = this.rank; G.s.stats.nemesis = (G.s.stats.nemesis ?? 0) + 1; line = `${r} ${c.n}: "${CATCH[Math.min(CATCH.length - 1, G.s.stats.nemesis - 1)]}" Fine: ${usd(fine)}. Promoted to ${this.rank}.`; }
     P.shake = .4; G.snd.fall(1); G.ui.banner('Caught', line, true); this.clear(''); void G.game.save();
   }
-  private clear(msg: string) { this.stars = 0; this.hidden = 0; for (const c of this.cops) { c.dive = 0; c.retarget = 0; } if (msg) G.ui.toast(msg, 'note'); }
+  private clear(msg: string) { if (msg && this.stars >= 2 && !G.rag.racing) G.secret?.escaped(); this.stars = 0; this.hidden = 0; for (const c of this.cops) { c.dive = 0; c.retarget = 0; } if (msg) G.ui.toast(msg, 'note'); }
 }
 const DIVE = ['Stop right there!', 'Not this time!', 'For the badge!', 'I HAVE TRAINED FOR THIS MOMENT!', 'TELL MY MOTHER I WAS BRAVE!'];
 const CATCH = ['Gotcha. Rules are rules.', 'We meet again.', 'Every time. EVERY TIME.', 'I knew you would come back. I always know.', 'They gave me a medal for you. A MEDAL.', 'This campus is mine. MINE.'];

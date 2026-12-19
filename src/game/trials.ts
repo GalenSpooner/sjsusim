@@ -92,6 +92,7 @@ export class Trials {
   }
   private finish(t: number) {
     const R = this.run!, key = R.c.id + ':' + R.kind, b = this.best[key], better = !b || t < b.t, beat = R.bots.length ? R.bots.every(q => !q.done || q.done > t) : t <= R.c.par;
+    if (beat) G.secret?.raced();
     if (better) this.best[key] = { t, g: R.rec.slice(0, 6000) }; const top = (this.best[key].top ??= []) as number[]; top.push(t); top.sort((a, c) => a - c); top.length = Math.min(5, top.length);
     const rw = G.econ.reward(beat ? 'raceWin' : 'race', 'trial:' + R.c.id); const rows = [...R.bots.map(q => [q.r.n, q.done || Infinity] as [string, number]), ['You', t] as [string, number]].sort((a, c) => a[1] - c[1]);
     G.ui.banner(beat ? 'You win!' : 'Finished', `${R.c.n}: ${fmt(t)}${better ? ' · new best' : ` · best ${fmt(b!.t)}`}\n${rows.map((q, i) => `${i + 1}. ${q[0]} ${q[1] < Infinity ? fmt(q[1]) : '(still riding)'}`).join('\n')}\n+${rw.xp} XP${rw.money ? `, ${'$' + rw.money}` : ''}`, true);

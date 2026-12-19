@@ -19,7 +19,11 @@ export const RULES = {
   /** Bad updates in a minute before the player is sent away. */ strikes: 25,
 };
 
-const capOf = b => (b[25] & 2) ? GEAR : CAPS[b[16]] ?? CAPS[0];
+/** The secret car: its number in WIRE (src/vehicles/models.ts, byte 14) and its limits. It climbs walls at full speed. */
+export const SECRET = 35;
+export const FAST = { h: 90, up: 85 };
+
+const capOf = b => (b[25] & 2) ? GEAR : b[16] === 8 && b[14] === SECRET ? FAST : CAPS[b[16]] ?? CAPS[0];
 
 export class Referee {
   /** ground: something with at(x, z) returning a height or null. */

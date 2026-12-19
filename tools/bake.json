@@ -163,5 +163,9 @@
 
 "bikeA": {
 "len": 1.78,"tris": 9000,"tex": 256,"ry": -90,"paint": "Bicycle-Body","wheels": 0.68,"mid": true,"crank": "Pedal|Center-Gear","lod": 700
+},
+
+"uwfm": {
+"s": 1.35,"wheels": 0.548,"tris": 26000,"tex": 2048,"lod": 2500
 }
 }
