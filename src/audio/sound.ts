@@ -1,4 +1,4 @@
-/** Every sound is a recording (sources in assets/credits.json). Nothing here is synthesised: a sound without a recording stays silent. */
+/** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the one exception is the music made in code for the SAE DJ (edm.ts). */
 import { G } from '../core/ctx';
 import { EDM_LEN, renderEdmLoop } from './edm';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
