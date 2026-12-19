@@ -1,5 +1,6 @@
 // Runs the real server on a spare port and talks to it with real sockets.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
 import { GATES } from '../server/race.js';
@@ -153,5 +154,9 @@ await test('one address cannot open connections without end', {}, async ({ url }
 await test('web answers carry security headers and floods get 429', { httpRate: 1, httpBurst: 3 }, async ({ url }) => {
   const r = await fetch(url + '/health'), h = k => r.headers.get(k); assert.match(h('content-security-policy'), /frame-ancestors 'none'/); assert.match(h('content-security-policy'), /script-src 'self' 'wasm-unsafe-eval'/); assert.equal(h('x-frame-options'), 'DENY'); assert.equal(h('x-content-type-options'), 'nosniff'); assert.ok(h('referrer-policy')); assert.match(h('permissions-policy'), /microphone=\(self\)/); assert.equal(h('x-powered-by'), null);
   const codes = []; for (let i = 0; i < 6; i++) codes.push((await fetch(url + '/health')).status); assert.ok(codes.includes(429), codes.join());
+});
+await test('hashed scripts stay cached forever, whichever compression is sent', {}, async ({ url }) => {
+  const dir = new URL('../dist/assets/', import.meta.url), js = fs.existsSync(dir) && fs.readdirSync(dir).find(f => /^index-[\w-]{8}\.js$/.test(f) && fs.existsSync(new URL(f + '.br', dir)) && fs.existsSync(new URL(f + '.gz', dir))); if (!js) return console.log('     (no build in dist: run npm run build first. Skipped)');
+  for (const enc of ['br', 'gzip', 'identity']) { const r = await fetch(`${url}/assets/${js}`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding') ?? 'identity', enc); assert.match(r.headers.get('cache-control'), /immutable/, enc); }
 });
 console.log(`${pass} server tests passed`); process.exit(process.exitCode ?? 0);
