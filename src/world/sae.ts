@@ -11,7 +11,7 @@ import { Kit, KM } from './kit';
 import { Rng, type Terrain } from './types';
 
 export const SAE_ID = 2359;
-export const SAE_CENTER = { x: -271.2, z: -397.0, r: 34 };
+export const SAE_CENTER = { x: -271.5, z: -404.0, r: 42 };
 
 // Local building frame anchored at the NW corner of the 1925 west wall (v0 -> v1 of #2359).
 // t runs south (left-to-right when facing the front from 17th Ave NE); e runs east (into the lot).
@@ -24,6 +24,18 @@ const YAW = Math.atan2(UX, UZ); // maps local (x=e, y, z=t) to world (x, y, z)
 const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
 const toW = (t: number, e: number): [number, number] => [OX + UX * t + EX * e, OZ + UZ * t + EZ * e];
 const toV = (t: number, e: number, y: number): V3 => [OX + UX * t + EX * e, y, OZ + UZ * t + EZ * e];
+
+// 2nd-floor south sunroom deck facing NE 45th St (centered between the two 2nd-floor windows).
+const Y_UPPER_DECK = 77.82;
+const DJ_E = 6.55, DJ_T = 26.14;
+const [djX, djZ] = toW(DJ_T, DJ_E);
+/** World-space standing spot and facing yaw (south, toward NE 45th St) for the SAE DJ. */
+export const SAE_DJ = { x: djX, y: Y_UPPER_DECK, z: djZ, yaw: YAW };
+/** World-space positions for the two beat-synced LED PAR lenses on the DJ booth front corners. */
+export const SAE_DJ_LIGHTS: V3[] = [
+  toV(26.952, DJ_E - 0.80, Y_UPPER_DECK + 1.03),
+  toV(26.952, DJ_E + 0.80, Y_UPPER_DECK + 1.03),
+];
 const toN = (dt: number, de: number, dy = 0): V3 => {
   const l = Math.hypot(dt, de, dy) || 1;
   return [(UX * dt + EX * de) / l, dy / l, (UZ * dt + EZ * de) / l];
@@ -513,6 +525,99 @@ function courtLettersTex(): THREE.CanvasTexture | null {
   });
 }
 
+/** Custom-painted 4x8 ft SAE dye (beer die) tabletop: purple/gold field, midline, crest & 4 corner cup rings. */
+function dyeTableTex(): THREE.CanvasTexture | null {
+  return makeTex(512, 1024, (x, w, h) => {
+    // Rich royal-purple sealed plywood base with subtle diagonal racing stripes
+    x.fillStyle = '#2b1650'; x.fillRect(0, 0, w, h);
+    x.save();
+    x.fillStyle = '#361d63';
+    for (let i = -h; i < w + h; i += 140) {
+      x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 58, 0); x.lineTo(i + 58 - h * 0.35, h); x.lineTo(i - h * 0.35, h); x.closePath(); x.fill();
+    }
+    x.restore();
+    // Subtle dark wood-edge vignette
+    const vg = x.createRadialGradient(w / 2, h / 2, 120, w / 2, h / 2, 580);
+    vg.addColorStop(0, 'rgba(255,230,170,0.06)');
+    vg.addColorStop(1, 'rgba(10,4,20,0.34)');
+    x.fillStyle = vg; x.fillRect(0, 0, w, h);
+    // Double gold and cream outer border
+    x.strokeStyle = '#d6ae42'; x.lineWidth = 18; x.strokeRect(20, 20, w - 40, h - 40);
+    x.strokeStyle = '#f0ece1'; x.lineWidth = 5; x.strokeRect(38, 38, w - 76, h - 76);
+    // Center dividing line (classic dye-table midline)
+    x.fillStyle = '#f0ece1'; x.fillRect(38, h / 2 - 5, w - 76, 10);
+    x.fillStyle = '#d6ae42'; x.fillRect(38, h / 2 - 14, w - 76, 4); x.fillRect(38, h / 2 + 10, w - 76, 4);
+    // Center medallion with bold Σ Α Ε and 4506
+    x.beginPath(); x.arc(w / 2, h / 2, 126, 0, Math.PI * 2);
+    x.fillStyle = '#200f3d'; x.fill();
+    x.lineWidth = 10; x.strokeStyle = '#d6ae42'; x.stroke();
+    x.beginPath(); x.arc(w / 2, h / 2, 108, 0, Math.PI * 2);
+    x.lineWidth = 3; x.strokeStyle = '#f0ece1'; x.stroke();
+    x.fillStyle = '#e5c158'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = 'bold 64px Georgia, serif'; x.fillText('Σ Α Ε', w / 2, h / 2 - 8);
+    x.fillStyle = '#f0ece1'; x.font = 'bold 22px sans-serif'; x.fillText('4506 · EST. 1906', w / 2, h / 2 + 48);
+    // End-zone diamond accents & "DYE" wordmarks (oriented toward each team)
+    for (const [cy, rot] of [[210, 0], [h - 210, Math.PI]] as const) {
+      x.save(); x.translate(w / 2, cy); x.rotate(rot);
+      x.strokeStyle = 'rgba(214,174,66,0.65)'; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(0, -48); x.lineTo(96, 0); x.lineTo(0, 48); x.lineTo(-96, 0); x.closePath(); x.stroke();
+      x.fillStyle = 'rgba(240,236,225,0.88)'; x.font = 'bold 20px Georgia, serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('WA ALPHA', 0, 1);
+      x.restore();
+    }
+    // Four corner cup target rings (matches the 4 red party cups)
+    for (const cx of [78, w - 78]) for (const cy of [82, h - 82]) {
+      x.beginPath(); x.arc(cx, cy, 34, 0, Math.PI * 2);
+      x.fillStyle = 'rgba(214,174,66,0.16)'; x.fill();
+      x.lineWidth = 5; x.strokeStyle = '#d6ae42'; x.stroke();
+      x.beginPath(); x.arc(cx, cy, 24, 0, Math.PI * 2);
+      x.lineWidth = 2.5; x.strokeStyle = '#f0ece1'; x.stroke();
+    }
+  });
+}
+
+/** Front facade banner for the upper-deck DJ booth (dark matte cloth with gold/purple equalizer & ΣΑΕ). */
+function djFacadeTex(): THREE.CanvasTexture | null {
+  return makeTex(512, 256, (x, w, h) => {
+    x.fillStyle = '#14121c'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#5a3899'; x.lineWidth = 8; x.strokeRect(10, 10, w - 20, h - 20);
+    // Subtle stylized equalizer bars along the bottom
+    const bars = [3, 6, 9, 5, 11, 8, 13, 10, 7, 12, 14, 9, 6, 11, 8, 13, 7, 10, 5, 4];
+    const bw = (w - 80) / bars.length;
+    bars.forEach((v, i) => {
+      const bh = v * 7.5, bx = 40 + i * bw + 3;
+      const gr = x.createLinearGradient(0, h - 24 - bh, 0, h - 24);
+      gr.addColorStop(0, i % 3 === 0 ? '#22d3ee' : '#e8c547');
+      gr.addColorStop(1, '#5b2d9e');
+      x.fillStyle = gr; x.fillRect(bx, h - 24 - bh, bw - 6, bh);
+    });
+    x.fillStyle = '#e8c547'; x.font = 'bold 66px Georgia, serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('Σ Α Ε', w / 2, 82);
+  });
+}
+
+/** Glowing dual-deck waveform screen for the DJ's laptop. */
+function djScreenTex(): THREE.CanvasTexture | null {
+  return makeTex(256, 160, (x, w, h) => {
+    x.fillStyle = '#0e111a'; x.fillRect(0, 0, w, h);
+    const R = new Rng(128);
+    for (const [cy, col] of [[38, '#22d3ee'], [76, '#f59e0b']] as const) {
+      x.fillStyle = col;
+      for (let i = 10; i < w - 10; i += 4) {
+        const amp = 4 + R.n() * 14;
+        x.fillRect(i, cy - amp, 2.5, amp * 2);
+      }
+    }
+    x.fillStyle = '#ffffff'; x.fillRect(w / 2 - 1, 14, 2, 82);
+    for (const [cx, col] of [[68, '#22d3ee'], [188, '#a855f7']] as const) {
+      x.strokeStyle = col; x.lineWidth = 5;
+      x.beginPath(); x.arc(cx, 128, 20, 0, Math.PI * 2); x.stroke();
+    }
+  });
+}
+
 /**
  * Sculpts one seated antique-gold SAE lion in local coordinates:
  * base of plinth at y = 0, facing +z, ~1.48 m tall (matching the 4506 17th Ave NE pair).
@@ -786,7 +891,7 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
   };
 
   // =========================================================================
-  // 1. 1925 MAIN HOUSE — WEST (FRONT, 17th Ave NE) FACADE
+  // 1. 1925 MAIN HOUSE: WEST (FRONT, 17th Ave NE) FACADE
   // =========================================================================
   const T_NG = 8.30, T_SG = 16.00, T_END = WL; // 24.35 m
   const E_REC = 0.75; // center section recessed 0.75 m east of the two flanking gables
@@ -998,7 +1103,7 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
   }
 
   // =========================================================================
-  // 2. 1925 MAIN HOUSE — SOUTH (NE 45th St), EAST (ALLEY) & NORTH WALLS + ROOFS
+  // 2. 1925 MAIN HOUSE: SOUTH (NE 45th St), EAST (ALLEY) & NORTH WALLS + ROOFS
   // =========================================================================
   // South wall (t = 24.35, e = 0..14.50; SE portion matches v5-v6 at t = 24.66 for e = 10.16..14.50)
   {
@@ -1098,12 +1203,95 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
     lbox(27.20, 27.55, 2.99, 10.24, ySP - 0.14, ySP + 0.06, true);
     lbox(T_END, 27.55, 2.99, 3.32, ySP - 0.14, ySP + 0.06, true);
     lbox(T_END, 27.55, 9.91, 10.24, ySP - 0.14, ySP + 0.06, true);
-    g.set(P('gravelroof'), ROOF_FLAT);
-    flatRect(T_END, 27.25, 3.25, 9.98, ySP - 0.22, 1, true);
-    cbox(T_END, 27.47, 3.07, 10.16, Y_SKIRT, ySP - 0.15);
+    g.set(P('planks'), [118, 92, 66]);
+    flatRect(T_END, 27.25, 3.25, 9.98, Y_UPPER_DECK, 1, true);
+    cbox(T_END, 27.47, 3.07, 10.16, Y_SKIRT, Y_UPPER_DECK);
     railing(T_END + 0.1, 3.15, 27.38, 3.15, ySP + 0.06);
     railing(27.38, 3.15, 27.38, 10.08, ySP + 0.06);
     railing(27.38, 10.08, 24.66, 10.08, ySP + 0.06);
+
+    // South upper-deck DJ booth, twin CDJ controller, laptop stand, subwoofer & 2 tripod PA speakers (facing NE 45th St, +t)
+    const yd = Y_UPPER_DECK, tbT = 26.68, tbH = 0.94, tbY = yd + tbH;
+    const blk = { c: '#181920', g: 0.52, m: 0.25 }, mtl = { c: '#262932', g: 0.38, m: 0.65 };
+    k.rbox(1.82, tbH, 0.64, 0.02, { p: [DJ_E, yd + tbH / 2, tbT], ...blk });
+    k.rbox(1.88, 0.045, 0.70, 0.01, { p: [DJ_E, tbY + 0.01, tbT], c: '#23242c', g: 0.42, m: 0.35 });
+    // Glowing front facade banner (faces +z = south toward NE 45th St)
+    const facTex = djFacadeTex();
+    if (facTex) {
+      const fm = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.68, 0.78),
+        new THREE.MeshStandardMaterial({
+          map: facTex, emissiveMap: facTex, emissive: new THREE.Color('#ffffff'),
+          emissiveIntensity: 0.55, roughness: 0.55,
+          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+        }),
+      );
+      fm.position.set(DJ_E, yd + 0.50, tbT + 0.326);
+      fm.matrixAutoUpdate = false;
+      fm.updateMatrix();
+      localGroup.add(fm);
+    }
+    cbox(tbT - 0.34, tbT + 0.34, DJ_E - 0.93, DJ_E + 0.93, yd, tbY + 0.06);
+    // Twin-CDJ controller + 4-channel mixer on the tabletop (DJ stands on -z side)
+    const cy = tbY + 0.032, ct = 26.62;
+    k.rbox(1.02, 0.065, 0.40, 0.012, { p: [DJ_E, cy + 0.032, ct], c: '#15161c', g: 0.36, m: 0.5 });
+    for (const sg of [-1, 1] as const) {
+      const jx = DJ_E + sg * 0.31;
+      k.cyl(0.115, 0.12, 0.022, { p: [jx, cy + 0.072, ct - 0.02], c: '#2d313b', g: 0.3, m: 0.75 }, 18);
+      k.tor(0.105, 0.008, { p: [jx, cy + 0.084, ct - 0.02], r: [Math.PI / 2, 0, 0], c: sg < 0 ? '#a855f7' : '#22d3ee', g: 0.2, e: -1.1 }, Math.PI * 2);
+      k.cyl(0.042, 0.042, 0.026, { p: [jx, cy + 0.074, ct - 0.02], c: '#111318', g: 0.25 }, 12);
+      for (let p = 0; p < 4; p++) {
+        k.box(0.032, 0.01, 0.026, { p: [jx - 0.06 + p * 0.04, cy + 0.068, ct - 0.145], c: ['#22d3ee', '#e8c547', '#ec4899', '#a855f7'][p], e: -0.9 });
+      }
+      k.box(0.16, 0.012, 0.07, { p: [jx, cy + 0.072, ct + 0.13], r: [-0.35, 0, 0], c: '#38bdf8', e: -0.8 });
+    }
+    for (let f = -1.5; f <= 1.5; f += 1) {
+      k.box(0.016, 0.018, 0.09, { p: [DJ_E + f * 0.055, cy + 0.07, ct - 0.04], c: '#9aa0ac', m: 0.7, g: 0.3 });
+      k.box(0.014, 0.008, 0.10, { p: [DJ_E + f * 0.055, cy + 0.068, ct + 0.08], c: Math.abs(f) < 1 ? '#22c55e' : '#f59e0b', e: -0.95 });
+    }
+    // Angled open silver laptop on a raised black stand (screen faces the DJ at -z, clear of PAR light)
+    const lx = DJ_E - 0.68, lz = tbT - 0.02, lYaw = -0.24;
+    k.box(0.24, 0.20, 0.03, { p: [lx + Math.sin(lYaw) * 0.05, cy + 0.10, lz + Math.cos(lYaw) * 0.05], r: [0, lYaw, 0], ...mtl });
+    k.rbox(0.34, 0.018, 0.24, 0.005, { p: [lx, cy + 0.21, lz], r: [-0.18, lYaw, 0], c: '#c4c9d2', m: 0.75, g: 0.28 });
+    k.box(0.28, 0.006, 0.12, { p: [lx + Math.sin(lYaw) * 0.03, cy + 0.222, lz + Math.cos(lYaw) * 0.03], r: [-0.18, lYaw, 0], c: '#1b1d24', g: 0.6 });
+    const lidX = lx + Math.sin(lYaw) * 0.115, lidZ = lz + Math.cos(lYaw) * 0.115;
+    k.rbox(0.34, 0.22, 0.014, 0.004, { p: [lidX, cy + 0.32, lidZ], r: [0.24, lYaw, 0], c: '#c4c9d2', m: 0.75, g: 0.28 });
+    const scrTex = djScreenTex();
+    if (scrTex) {
+      const sg = new THREE.PlaneGeometry(0.31, 0.19);
+      sg.rotateY(Math.PI);
+      const sm = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: scrTex }));
+      sm.position.set(lidX - Math.sin(lYaw) * 0.011, cy + 0.322, lidZ - Math.cos(lYaw) * 0.011);
+      sm.rotation.set(0.24, lYaw, 0);
+      sm.matrixAutoUpdate = false;
+      sm.updateMatrix();
+      localGroup.add(sm);
+    }
+    // Compact PAR light housings on the front corners (pulsing lenses sit in SaeDj)
+    for (const sg of [-1, 1] as const) {
+      k.cyl(0.082, 0.082, 0.11, { p: [DJ_E + sg * 0.80, yd + 1.03, tbT + 0.22], r: [Math.PI / 2, 0, 0], ...mtl }, 16);
+    }
+    // Subwoofer tucked beside the booth (facing south)
+    k.rbox(0.48, 0.56, 0.48, 0.02, { p: [DJ_E + 1.24, yd + 0.28, tbT], ...blk });
+    k.cyl(0.17, 0.14, 0.03, { p: [DJ_E + 1.24, yd + 0.28, tbT + 0.235], r: [Math.PI / 2, 0, 0], c: '#2b2e36', g: 0.65 }, 14);
+    // Two PA speakers on tall tripod stands flanking the booth, facing south toward NE 45th St
+    for (const [sx, yawS] of [[4.20, 0.16], [8.90, -0.16]] as const) {
+      const sz = 26.62;
+      k.cyl(0.024, 0.028, 1.38, { p: [sx, yd + 0.69, sz], ...mtl }, 8);
+      for (let li = 0; li < 3; li++) {
+        const a = li * (Math.PI * 2 / 3) + 0.4;
+        const fx = Math.cos(a) * 0.34, fz = Math.sin(a) * 0.34;
+        const cv = new THREE.LineCurve3(new THREE.Vector3(sx, yd + 0.44, sz), new THREE.Vector3(sx + fx, yd + 0.02, sz + fz));
+        k.add(new THREE.TubeGeometry(cv, 1, 0.016, 6, false), mtl);
+      }
+      const spY = yd + 1.64;
+      k.rbox(0.42, 0.66, 0.34, 0.03, { p: [sx, spY, sz], r: [0.06, yawS, 0], ...blk });
+      const nx = Math.sin(yawS) * 0.168, nz = Math.cos(yawS) * 0.168;
+      k.cyl(0.15, 0.115, 0.03, { p: [sx + nx, spY - 0.10, sz + nz], r: [Math.PI / 2 + 0.06, 0, -yawS], c: '#2f323b', g: 0.6 }, 14);
+      k.cyl(0.05, 0.05, 0.036, { p: [sx + nx, spY - 0.10, sz + nz], r: [Math.PI / 2 + 0.06, 0, -yawS], c: '#111216', g: 0.4 }, 10);
+      k.box(0.25, 0.11, 0.025, { p: [sx + nx, spY + 0.16, sz + nz + 0.01], r: [0.06, yawS, 0], c: '#2a2d35', g: 0.5 });
+      k.sph(0.016, { p: [sx + nx, spY - 0.26, sz + nz - 0.005], c: '#22c55e', e: -1.4 }, 6);
+    }
   }
 
   // East (rear, alley-facing) wall of 1925 block
@@ -1452,7 +1640,7 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
   }
 
   // =========================================================================
-  // 4. NW COURTYARD (patio, raised wood deck, dining set, bench, string lights)
+  // 4. NW COURTYARD (patio, raised wood deck, dye table, bench, string lights)
   // =========================================================================
   {
     const E_CW = -0.55;
@@ -1521,25 +1709,52 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
     g.set(P('planks'), [122, 108, 92]);
     lbox(-12.2, -5.2, E_CW, E_CW + 0.52, Y_COURT + 0.40, Y_COURT + 0.48, true);
     for (let bt = -11.9; bt <= -5.4; bt += 1.6) lbox(bt - 0.08, bt + 0.08, E_CW, E_CW + 0.46, Y_COURT, Y_COURT + 0.40);
-    // Wooden patio dining table & 4 chairs on the courtyard slab
-    const tc = -8.4, ec = 2.8, wc = { c: '#8c5a2b', g: 0.72 };
-    k.rbox(1.10, 0.05, 1.85, 0.015, { p: [ec, Y_COURT + 0.74, tc], ...wc });
-    for (const sx of [-0.46, 0.46]) for (const sz of [-0.82, 0.82]) {
-      k.box(0.06, 0.72, 0.06, { p: [ec + sx, Y_COURT + 0.36, tc + sz], ...wc });
+    // Custom-painted 8x4 ft (2.44 x 1.22 m) SAE dye table with 4 corner cups & 2 dice (no chairs)
+    const tc = -8.8, ec = 2.85, dw = 1.22, dl = 2.44, dh = 0.76, ty = Y_COURT + dh;
+    const frameC = { c: '#23153d', g: 0.62 }, edgeC = { c: '#c8a038', g: 0.48 }, legC = { c: '#8f683e', g: 0.80 };
+    // Plywood slab, gold-painted rim, 2x4 apron, 4 sturdy legs & lower cross-braces
+    k.rbox(dw, 0.04, dl, 0.008, { p: [ec, ty - 0.02, tc], ...edgeC });
+    k.box(dw - 0.10, 0.09, dl - 0.10, { p: [ec, ty - 0.085, tc], ...frameC });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      k.box(0.085, dh - 0.04, 0.085, { p: [ec + sx * (dw / 2 - 0.11), Y_COURT + (dh - 0.04) / 2, tc + sz * (dl / 2 - 0.14)], ...legC });
     }
-    for (const sx of [-1, 1]) for (const sz of [-0.46, 0.46]) {
-      const cx = ec + sx * 0.76, cz = tc + sz;
-      k.box(0.44, 0.04, 0.44, { p: [cx, Y_COURT + 0.44, cz], ...wc });
-      for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]) {
-        k.box(0.035, 0.44, 0.035, { p: [cx + lx, Y_COURT + 0.22, cz + lz], ...wc });
-      }
-      // Slatted wooden chair backrest (matching the courtyard dining chairs)
-      const bx = cx + sx * 0.20;
-      k.box(0.035, 0.055, 0.42, { p: [bx, Y_COURT + 0.90, cz], ...wc });
-      for (const sl of [-0.18, -0.06, 0.06, 0.18]) {
-        k.box(0.03, 0.46, 0.04, { p: [bx, Y_COURT + 0.67, cz + sl], ...wc });
+    for (const sz of [-1, 1]) k.box(dw - 0.22, 0.06, 0.05, { p: [ec, Y_COURT + 0.22, tc + sz * (dl / 2 - 0.14)], ...legC });
+    k.box(0.05, 0.06, dl - 0.28, { p: [ec, Y_COURT + 0.22, tc], ...legC });
+    const dtTex = dyeTableTex();
+    if (dtTex) {
+      const top = new THREE.Mesh(
+        new THREE.PlaneGeometry(dw - 0.02, dl - 0.02),
+        new THREE.MeshStandardMaterial({ map: dtTex, roughness: 0.34, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      );
+      top.name = 'sae_dye_table_top';
+      top.rotation.set(-Math.PI / 2, 0, Math.PI);
+      top.position.set(ec, ty + 0.003, tc);
+      top.receiveShadow = true;
+      top.matrixAutoUpdate = false;
+      top.updateMatrix();
+      localGroup.add(top);
+    }
+    // 4 classic red party cups with white rolled rims seated in the 4 painted corner rings
+    const cupX = (dw - 0.02) * (0.5 - 78 / 512), cupZ = (dl - 0.02) * (0.5 - 82 / 1024);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const cx = ec + sx * cupX, cz = tc + sz * cupZ;
+      k.cyl(0.049, 0.032, 0.125, { p: [cx, ty + 0.063, cz], c: '#c92027', g: 0.32 }, 14);
+      k.tor(0.049, 0.0055, { p: [cx, ty + 0.125, cz], r: [Math.PI / 2, 0, 0], c: '#f4f2ec', g: 0.35 });
+      k.cyl(0.044, 0.044, 0.006, { p: [cx, ty + 0.121, cz], c: '#e8e4da', g: 0.45 }, 12);
+      k.cyl(0.041, 0.041, 0.008, { p: [cx, ty + 0.123, cz], c: '#c78c28', g: 0.15 }, 12);
+    }
+    // 2 white dice with dark pips resting on the table (slightly scaled for 3D readability)
+    for (const [dx, dz, ry, pips] of [
+      [-0.14, -0.34, 0.42, [[-0.009, -0.009], [0, 0], [0.009, 0.009], [-0.009, 0.009], [0.009, -0.009]]],
+      [0.11, -0.22, -0.78, [[-0.009, -0.009], [0.009, -0.009], [-0.009, 0.009], [0.009, 0.009]]],
+    ] as [number, number, number, [number, number][]][]) {
+      const ds = 0.038, px = ec + dx, pz = tc + dz, cs = Math.cos(ry), sn = Math.sin(ry);
+      k.rbox(ds, ds, ds, 0.006, { p: [px, ty + ds / 2 + 0.002, pz], r: [0, ry, 0], c: '#f5f4ef', g: 0.28 });
+      for (const [u, v] of pips) {
+        k.cyl(0.0038, 0.0038, 0.003, { p: [px + u * cs + v * sn, ty + ds + 0.002, pz - u * sn + v * cs], c: '#151518', g: 0.5 }, 6);
       }
     }
+    cbox(tc - dl / 2, tc + dl / 2, ec - dw / 2, ec + dw / 2, Y_COURT, ty);
     // Overhead courtyard string lights anchored on solid brick piers (glow warmly at night)
     for (const [a, b] of [
       [[5.52, 79.6, -11.9], [-0.6, 75.45, -10.4]],
@@ -1683,15 +1898,107 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
         lbox(tm - step * 0.49, tm + step * 0.49, em - 0.22, em + 0.22, yb - 0.4, yt);
       }
     }
-    // Low stepped brick/stone retaining curb along the NE 45th St south yard (clear of sidewalk at t=30.15)
-    for (let i = 0; i < 12; i++) {
-      const e0 = -2.0 + i * 1.45, e1 = e0 + 1.43, em = (e0 + e1) / 2, tm = 29.45;
+    // Low stepped brick/stone retaining curb along the NE 45th St south yard (stops at the back lot)
+    for (let i = 0; i < 11; i++) {
+      const e0 = -2.0 + i * 1.50, e1 = e0 + 1.48, em = (e0 + e1) / 2, tm = 29.45;
       const yb = tat(tm, em);
       g.set(P('brickold'), BRICK_25D);
       lbox(tm - 0.18, tm + 0.18, e0, e1, yb - 0.45, yb + 0.42);
       g.set(P('concrete'), STONE_D);
       lbox(tm - 0.22, tm + 0.22, e0, e1, yb + 0.42, yb + 0.50);
     }
+  }
+
+  // =========================================================================
+  // 5b. NORTH (SIDE) & EAST (BACK) PARKING LOTS (stripes, wheel stops, curbs, dumpster)
+  // =========================================================================
+  {
+    // Terrain-hugging off-white painted stall stripes merged into one draw call
+    const sp: number[] = [], sn: number[] = [], si: number[] = [];
+    const stripe = (t0: number, e0: number, t1: number, e1: number, w = 0.12) => {
+      const dt = t1 - t0, de = e1 - e0, L = Math.hypot(dt, de);
+      if (L < 0.05) return;
+      const segs = Math.max(1, Math.ceil(L / 0.85));
+      // Perpendicular in local (x=e, z=t) plane
+      const pe = (-dt / L) * (w / 2), pt = (de / L) * (w / 2);
+      for (let i = 0; i < segs; i++) {
+        const f0 = i / segs, f1 = (i + 1) / segs;
+        const at = t0 + dt * f0, ae = e0 + de * f0, bt = t0 + dt * f1, be = e0 + de * f1;
+        const base = sp.length / 3;
+        for (const [tt, ee] of [[at - pt, ae - pe], [at + pt, ae + pe], [bt + pt, be + pe], [bt - pt, be - pe]] as const) {
+          sp.push(ee, tat(tt, ee) + 0.04, tt);
+          sn.push(0, 1, 0);
+        }
+        // In (x=e, y, z=t), (p1-p0) x (p2-p0) points +y (CCW from above)
+        si.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      }
+    };
+    const wheelStop = (t: number, e: number, alongE: boolean) => {
+      const y = tat(t, e);
+      g.set(P('concrete'), [176, 174, 168]);
+      if (alongE) lbox(t - 0.10, t + 0.10, e - 0.82, e + 0.82, y - 0.18, y + 0.13);
+      else lbox(t - 0.82, t + 0.82, e - 0.10, e + 0.10, y - 0.18, y + 0.13);
+    };
+    const curbRun = (t0: number, e0: number, t1: number, e1: number, h = 0.18) => {
+      const L = Math.hypot(t1 - t0, e1 - e0), n = Math.max(1, Math.ceil(L / 1.8));
+      g.set(P('concrete'), CONC_D);
+      for (let i = 0; i < n; i++) {
+        const f0 = i / n, f1 = (i + 1) / n;
+        const a = toV(t0 + (t1 - t0) * f0, e0 + (e1 - e0) * f0, tat(t0 + (t1 - t0) * f0, e0 + (e1 - e0) * f0) + h * 0.45);
+        const b = toV(t0 + (t1 - t0) * f1, e0 + (e1 - e0) * f1, tat(t0 + (t1 - t0) * f1, e0 + (e1 - e0) * f1) + h * 0.45);
+        g.beam(a, b, 0.22);
+      }
+    };
+
+    // North side lot: 8 perpendicular stalls along the north edge (opposite 1968 wing)
+    for (let i = 0; i <= 8; i++) stripe(-29.7, i * 2.8, -25.0, i * 2.8);
+    for (let i = 0; i < 8; i++) wheelStop(-29.15, 1.4 + i * 2.8, true);
+    // North side lot: 3 perpendicular stalls along 1968 north wall, east of the access ramp (e = 7.6..12.8)
+    for (let i = 0; i <= 3; i++) stripe(-19.9, 13.4 + i * 2.8, -15.3, 13.4 + i * 2.8);
+    for (let i = 0; i < 3; i++) wheelStop(-15.85, 14.8 + i * 2.8, true);
+    // Perimeter curbs framing the north lot (leaving east alley and NW courtyard entrance open)
+    curbRun(-30.55, -2.75, -30.55, 23.6, 0.20);
+    curbRun(-30.55, -2.75, -14.85, -2.75, 0.20);
+    curbRun(-14.85, -2.75, -14.85, -0.83, 0.20);
+
+    // East (back) lot: 2 stalls north of rear service door, 1 south of it (t=8.0..11.2 kept clear)
+    for (const st of [2.4, 5.2, 8.0, 11.2, 14.0]) stripe(st, 14.1, st, 18.9);
+    for (const st of [3.8, 6.6, 12.6]) wheelStop(st, 14.65, false);
+    // 5 stalls along the SE 1925 bump-out down to the NE 45th St sidewalk
+    for (let i = 0; i <= 5; i++) stripe(15.4 + i * 2.7, 15.0, 15.4 + i * 2.7, 19.8);
+    for (let i = 0; i < 5; i++) wheelStop(16.75 + i * 2.7, 15.55, false);
+    // 2 parallel stalls along the 1968 wing east wall
+    stripe(-10.8, 23.1, 0.8, 23.1);
+    for (const st of [-10.8, -5.0, 0.8]) stripe(st, 20.6, st, 23.1);
+    // Low concrete curb separating the SE back lot from the NE 45th St sidewalk (alley stays open)
+    curbRun(29.55, 14.55, 29.55, 23.15, 0.20);
+
+    // Dark-green alley dumpster + blue recycling bin tucked in the NE notch (t=-13.3, e=19.8)
+    const yDm = tat(-13.3, 19.85);
+    k.box(1.22, 1.18, 1.92, { p: [19.85, yDm + 0.59, -13.3], c: '#234a32', m: 0.35, g: 0.62 });
+    for (const sz of [-0.47, 0.47]) {
+      k.rbox(1.28, 0.08, 0.90, 0.02, { p: [19.85, yDm + 1.21, -13.3 + sz], r: [0, 0, -0.06], c: '#1b1d20', g: 0.65 });
+    }
+    for (const sz of [-0.99, 0.99]) k.box(0.55, 0.14, 0.08, { p: [19.85, yDm + 0.58, -13.3 + sz], c: '#1a3826', m: 0.4, g: 0.6 });
+    cbox(-14.28, -12.32, 19.22, 20.48, yDm - 0.3, yDm + 1.26);
+    const yRb = tat(-11.95, 20.95);
+    k.rbox(0.62, 0.96, 0.68, 0.04, { p: [20.95, yRb + 0.48, -11.95], c: '#1f4e8c', g: 0.55 });
+    k.rbox(0.65, 0.08, 0.72, 0.02, { p: [20.95, yRb + 0.98, -11.95], c: '#183d6e', g: 0.55 });
+
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    sg.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3));
+    sg.setIndex(si);
+    sg.computeBoundingSphere();
+    const sm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({
+      color: '#d8d5ca', roughness: 0.9,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+    sm.name = 'sae_parking_stripes';
+    sm.receiveShadow = true;
+    sm.matrixAutoUpdate = false;
+    sm.updateMatrix();
+    localGroup.add(sm);
   }
 
   // =========================================================================
@@ -1765,6 +2072,11 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
       [1.4, y(28.3, 1.4) + 0.75, 28.3, 1.05, 0.72, 0.72, 54],        // NE 45th St south yard
       [12.8, y(28.3, 12.8) + 0.80, 28.3, 1.10, 0.76, 0.72, 54],      // NE 45th St south yard
       [-0.08, Y_COURT + 1.88, -3.0, 0.52, 0.42, 0.62, 36],           // courtyard brick planter pier
+      // Evergreen hedge along the north parking lot edge in front of 4524 17th Ave NE (#2361)
+      ...Array.from({ length: 12 }, (_, i): [number, number, number, number, number, number, number] => {
+        const he = -1.2 + i * 2.15;
+        return [he, y(-31.55, he) + 1.15, -31.55, 1.35, 1.18, 0.78, 52];
+      }),
     ], 709);
   }
 
