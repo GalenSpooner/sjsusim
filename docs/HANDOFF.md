@@ -1,5 +1,7 @@
 # Handoff (2026-12-14)
 
+A log of what was checked and what was not while each feature was built. For the current picture read [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Scooter racing and drifting
 
 Checked in the dev server, alone:

@@ -1,8 +1,11 @@
 # UW Simulator: project status
+
+Working notes kept while the game was being built, oldest first. Parts are out of date. For the current picture read [ARCHITECTURE.md](ARCHITECTURE.md).
+
 Engine: Three.js r187 + TypeScript + Vite + Rapier. Units are metres. x = east, z = south, y = elevation (NAVD88). Origin UTM 10N (552140, 5278520).
 
 ## State on 2026-12-14
-A multiplayer hangout game on central and north campus, up to 24 people per campus, with proximity voice chat. `npm run build` and `npm test` pass and the production build was played in a browser by two players at once and with 22 bots. How to run and host it, the limits and the settings are in [README.md](README.md). Known gaps are in [docs/HANDOFF.md](docs/HANDOFF.md).
+A multiplayer hangout game on central and north campus, up to 24 people per campus, with proximity voice chat. `npm run build` and `npm test` pass and the production build was played in a browser by two players at once and with 22 bots. How to run and host it, the limits and the settings are in [README.md](../README.md). Known gaps are in [docs/HANDOFF.md](HANDOFF.md).
 
 Lemon scooter racing and drifting: `server/race.js` holds the course (`PATH`) and the rules and is used by both the server and the game, `src/game/race.ts` draws the course, arches and board, `src/vehicles/skid.ts` the skid marks, drifting is `driftStep` in `src/vehicles/vehicles.ts`.
 
@@ -35,7 +38,7 @@ Taken out for the first version: story and missions, all interiors and doors, th
 - Development machine: integrated AMD GPU, 14 GB RAM, little free disk.
 
 ## Commands
-See [README.md](README.md). `npm test` takes about a minute and a half. `npm run check` only checks types. Add `?mute` to the address to silence the game and `?debug` to expose `G` and `D` in a build.
+See [README.md](../README.md). `npm test` takes about a minute and a half. `npm run check` only checks types. Add `?mute` to the address to silence the game and `?debug` to expose `G` and `D` in a build.
 
 ## Trailer
 `trailer/uw-simulator-teaser.mp4`. How to film and cut it again: `docs/HANDOFF.md`, "Teaser trailer".

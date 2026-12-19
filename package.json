@@ -15,7 +15,28 @@
   },
   "author": "Ryan Panda",
   "license": "MIT",
-  "description": "A multiplayer campus hangout with proximity voice chat, in the browser.",
+  "description": "A multiplayer college campus in the browser: skate, race, work odd jobs, play football and fight giants. Unofficial parody.",
+  "keywords": [
+    "game",
+    "browser-game",
+    "multiplayer",
+    "open-world",
+    "threejs",
+    "webgl",
+    "rapier",
+    "socket-io",
+    "typescript",
+    "vite",
+    "parody"
+  ],
+  "homepage": "https://github.com/TheAgencyMGE/uw-simulator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheAgencyMGE/uw-simulator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TheAgencyMGE/uw-simulator/issues"
+  },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
@@ -40,7 +61,7 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.2"
   },
-  "private": false,
+  "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.9"

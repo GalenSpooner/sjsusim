@@ -4,17 +4,14 @@ You will use GitHub (holds the code), Oracle Cloud Always Free (runs the game), 
 
 Do the steps in order. Blocks marked **PC** run in PowerShell on your computer. Blocks marked **Server** run after you connect to the server in step 4. Replace anything in CAPITALS with your own value.
 
-## 1. Put the code on GitHub
+## 1. Get your own copy of the code
 
-**PC.** Make a free account at https://github.com first if you do not have one.
+Make a free account at https://github.com, open https://github.com/TheAgencyMGE/uw-simulator and click **Fork**. Then put it on your computer.
+
+**PC.**
 
 ```powershell
-cd $HOME\Documents\uw-simulator
-gh auth login
-git init -b main
-git add .
-git commit -m "UW Simulator"
-gh repo create uw-simulator --private --source=. --push
+git clone https://github.com/YOUR_GITHUB_NAME/uw-simulator.git $HOME\Documents\uw-simulator
 ```
 
 ## 2. Make the free server
@@ -73,17 +70,10 @@ sudo apt update && sudo apt install -y caddy
 
 ## 6. Get the game onto the server
 
-**Server.** Make a key that lets the server read your private repository.
+**Server.**
 
 ```bash
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-cat ~/.ssh/id_ed25519.pub
-```
-
-Copy the line it prints. On GitHub open your `uw-simulator` repository, then **Settings**, **Deploy keys**, **Add deploy key**. Paste it and leave write access off.
-
-```bash
-git clone git@github.com:YOUR_GITHUB_NAME/uw-simulator.git
+git clone https://github.com/YOUR_GITHUB_NAME/uw-simulator.git
 cd uw-simulator
 npm ci --include=dev
 npm run build

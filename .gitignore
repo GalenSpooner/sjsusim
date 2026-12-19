@@ -6,10 +6,12 @@ dist-next
 /reel
 /trailer
 .env
-.claude
 .env.*
 !.env.example
 *.key
 *.pem
 .DS_Store
 coverage
+__pycache__
+*.pyc
+*.log
