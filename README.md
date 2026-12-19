@@ -117,4 +117,4 @@ Yes, please. Bug reports, fixes, new jobs, better hats. Start with [CONTRIBUTING
 
 The code is [MIT](LICENSE). Models, sounds, textures and map data belong to their authors and keep their own licenses, which are listed in [NOTICE.md](NOTICE.md) and on the Credits page in the game.
 
-Made by [Ryan Panda](https://github.com/TheAgencyMGE) and [contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
+Made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).

@@ -53,6 +53,7 @@ import { SideMissions } from './mission/missions';
 import { skids } from './vehicles/skid';
 import { Loading, applySettings, title } from './ui/menu'
 import { capTextures } from './core/texcap';
+import { loadMap } from './ui/map';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -104,7 +105,7 @@ async function boot() {
   } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
 }
 async function start() {
-  const l = new Loading(root), w = G.world, s = G.s; try {
+  loadMap(); const l = new Loading(root), w = G.world, s = G.s; try {
     l.set(.05, 'Loading'); G.crowd = new Crowd(); G.veh = new Vehicles(); await G.veh.init(); l.set(.2, 'Loading'); G.player = new Player(); await G.player.init(); l.set(.35, 'Loading'); G.game = new Game(); G.econ = new Econ(); G.sec = new Security(); G.carry = new Carry(); G.jobs = new Jobs(); G.errands = new Errands(); G.secret = new Secret(); G.transit = new Transit(); G.trials = new Trials(); G.hood = new Neighbors(); G.thieves = new Thieves(); G.pets = new Pets(); G.gear = new Gear(); trails.init(); G.extras = new Extras(); G.ss = new SS(); G.mog = new Mog(); G.chess = new Chess(); G.pals = new Pals(); await G.chess.init(); await G.game.init(); G.others = new Others(); G.geese = new Geese(); await G.geese.init(); skids.init(); G.kart = new Kart(); G.kart.init(); G.pizza = new PizzaRun(); G.pizza.init(); G.kitchen = new Kitchen(); G.barber = new Barber(); G.barber.init(); G.foot = new Foot(); G.foot.init(); G.race = new Races(); G.royale = new UWRoyale(); G.titan = new Tumbling(); await G.titan.init(); G.mission = new SideMissions(); await G.mission.init(); G.undead = new Undead(); await G.undead.init(); G.rag = new Rags(); G.duel = new Duels(); G.net.caughtUp(); await G.crowd.init(p => l.set(.35 + p * .3, 'Loading')); if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } G.game.weather();
     for (const c of w.chunks.values()) { G.veh.addChunk(c.key, c.data, c.near); G.crowd.addSeats(c.key, c.data); } const y = Math.max(w.T.at(s.x, s.z), w.meta.lake) + .3; G.player.teleport(s.x, y, s.z, s.yaw); G.player.cy = s.yaw + Math.PI; w.sky.set(s.weather as 'clear'); w.sky.update(s.hour, 5, G.player.p, G.cam.position);
     G.others.sync(); l.set(.72, 'Loading'); const t0 = performance.now(); await G.ui.wait(() => { w.update(G.player.p, G.cam, G.t, 4); l.set(Math.min(.97, .72 + (performance.now() - t0) / 60000), 'Loading'); return w.ready(s.x, s.z); }, 45000);
