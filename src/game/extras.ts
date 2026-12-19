@@ -8,6 +8,7 @@ import { usd } from './econ';
 import type { Prompt } from './game';
 import { CG, grp } from '../world/world';
 import { blossom, platter, plinth } from '../world/stand';
+import { SaeDj } from './saeDj';
 
 /** Where the statue goes, and what it costs. */
 const STATUE = { x: -128, z: 96, price: 20000 };
@@ -20,8 +21,8 @@ const NAMES: Record<Chaos, string> = { goose: 'Goose uprising! Every flock on ca
 const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
 export class Extras {
-  private base?: THREE.Object3D; private statue?: THREE.Object3D; private ev: { k: Chaos; slot: number; items: THREE.Mesh[] } | null = null; private seen = -1; /** For testing from the console: run this event now. */ force: Chaos | null = null;
-  init() { const y = G.world.T.at(STATUE.x, STATUE.z), b = plinth(G.s.stats.statue ? G.s.name : 'Your name here', G.s.stats.statue ? 'They paid for this themselves' : `${usd(STATUE.price)}. Pigeons included.`); b.position.set(STATUE.x, y, STATUE.z); b.rotation.y = Math.PI * .75; G.scene.add(b); this.base = b; G.phys.createCollider(G.R.ColliderDesc.cuboid(.8, .65, .8).setTranslation(STATUE.x, y + .65, STATUE.z).setCollisionGroups(grp(CG.BUILD, 0xffff))); if (G.s.stats.statue) void this.raise(); }
+  private base?: THREE.Object3D; private statue?: THREE.Object3D; private ev: { k: Chaos; slot: number; items: THREE.Mesh[] } | null = null; private seen = -1; /** For testing from the console: run this event now. */ force: Chaos | null = null; readonly dj = new SaeDj();
+  init() { const y = G.world.T.at(STATUE.x, STATUE.z), b = plinth(G.s.stats.statue ? G.s.name : 'Your name here', G.s.stats.statue ? 'They paid for this themselves' : `${usd(STATUE.price)}. Pigeons included.`); b.position.set(STATUE.x, y, STATUE.z); b.rotation.y = Math.PI * .75; G.scene.add(b); this.base = b; G.phys.createCollider(G.R.ColliderDesc.cuboid(.8, .65, .8).setTranslation(STATUE.x, y + .65, STATUE.z).setCollisionGroups(grp(CG.BUILD, 0xffff))); if (G.s.stats.statue) void this.raise(); void this.dj.init().catch(e => console.warn('sae dj', e)); }
   /** A new personal best of this kind gets an Instadawg post and followers. */
   brag(kind: string, v: number, text: string, unit: string) {
     const k = 'best:' + kind, best = G.s.stats[k] ?? 0; if (v <= best || v < (kind === 'ram' ? 8 : 6)) return; G.s.stats[k] = v; const gain = Math.round(10 + v * 2 + G.s.followers * .02);
@@ -35,7 +36,7 @@ export class Extras {
     p.update(0); G.scene.add(p.root); this.statue = p.root; G.s.stats.statue = 1; if (this.base) { const n = plinth(G.s.name, 'They paid for this themselves'); n.position.copy(this.base.position); n.rotation.copy(this.base.rotation); this.base.removeFromParent(); G.scene.add(n); this.base = n; }
   }
   update(dt: number) {
-    void dt; const now = G.net.now(), slot = Math.floor(now / SLOT), into = now - slot * SLOT, r = rnd(slot % 2147483646 + 1); r(); const k = (['goose', 'food', 'blossom', null, null] as const)[Math.floor(r() * 5)];
+    this.dj.update(dt); const now = G.net.now(), slot = Math.floor(now / SLOT), into = now - slot * SLOT, r = rnd(slot % 2147483646 + 1); r(); const k = (['goose', 'food', 'blossom', null, null] as const)[Math.floor(r() * 5)];
     const want = this.force ?? (k && into < RUN ? k : null); if (want && (!this.ev || this.ev.slot !== slot || this.ev.k !== want)) this.start(want, slot, r); else if (!want && this.ev) this.stop();
     if (this.ev) { const p = G.player.p; for (const m of this.ev.items) { if (!m.visible) continue; if (this.ev.k === 'blossom') { m.rotation.y += dt * 2; m.position.y = m.userData.y + Math.sin(G.t * 2 + m.id) * .3; if (Math.hypot(p.x - m.position.x, p.z - m.position.z) < 1.3 && Math.abs(p.y + 1 - m.position.y) < 1.6) { m.visible = false; G.econ.money(2, 'Cherry blossom rush'); G.econ.xp(2); G.snd.ui('cash'); } } } }
   }

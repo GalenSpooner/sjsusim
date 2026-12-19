@@ -4,12 +4,13 @@ import { Geo, Col, rgb, type V3 } from './geo';
 import { PLAIN, SID, layer, type LAYERS } from './spec';
 import { Kit, KM } from './kit';
 import { gltf } from '../core/assets';
+import { buildSae, SAE_CENTER, SAE_ID } from './sae';
 import type { Terrain } from './types';
 
 const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
 const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
 /** OSM-derived building ids replaced entirely by a model here. */
-export const REPLACED = [4377];
+export const REPLACED = [4377, SAE_ID];
 export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
 
 export function archMesh(g: Geo, mat: THREE.Material, shadow = true) {
@@ -288,6 +289,7 @@ export function buildLandmarks(T: Terrain, arch: THREE.Material, arts: { n: stri
   const ah = archHall(T); out.push({ name: 'Architecture Hall portico', x: -375, z: 380, r: 12, obj: archMesh(ah.g, arch), col: ah.col, far: 700 });
   const t = towers(T); out.push({ name: 'Red Square campaniles', x: -314, z: 198, r: 12, obj: archMesh(t.g, arch), col: t.col, far: 1400 });
   const st = stadium(T), so = new THREE.Group().add(archMesh(st.g, arch), ...st.extra); out.push({ name: 'Husky Stadium', x: 307.75, z: 848.8, r: 140, obj: so, col: st.col, far: 1600 });
+  const sa = buildSae(T), sao = new THREE.Group().add(archMesh(sa.g, arch), ...sa.extra); out.push({ name: 'Sigma Alpha Epsilon', ...SAE_CENTER, obj: sao, col: sa.col, far: 900 });
   { // Sylvan Grove columns
     const k = new Kit(), col = new Col(), X = -39, Z = 576, y = Math.min(T.at(X - 6, Z), T.at(X + 6, Z)); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 4.2, w = { c: '#e6e0d0', g: .72 }; k.box(1.3, .9, 1.3, { p: [x, .2, 0], ...w }); k.lathe([[.58, .65], [.6, .8], [.5, .95], [.48, 3], [.41, 7.1], [.52, 7.25]], { p: [x, 0, 0], ...w }, 24); for (const e of [-1, 1]) k.tor(.16, .09, { p: [x + e * .42, 7.35, .42], ...w }); k.box(1.15, .3, 1.15, { p: [x, 7.55, 0], ...w }); col.box(X + x, y - .5, Z, 1.2, 8, 1.2); } const m = new THREE.Mesh(k.geo(), KM); m.position.set(X, y, Z); m.castShadow = m.receiveShadow = true; out.push({ name: 'Sylvan Grove columns', x: X, z: Z, r: 12, obj: m, col, far: 500 });
   }

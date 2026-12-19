@@ -1,5 +1,6 @@
 /** Every sound is a recording (sources in assets/credits.json). Nothing here is synthesised: a sound without a recording stays silent. */
 import { G } from '../core/ctx';
+import { EDM_LEN, renderEdmLoop } from './edm';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
@@ -101,6 +102,29 @@ export class Sound {
   groove(i: number, v: number) {
     const c = this.ctx; if (!c || v < .02) return; this.danceT = c.currentTime; this.dance ??= this.beat('beat_dance', 8, (i % 64) * .125); this.dance?.g.gain.setTargetAtTime(v * (this.gainOf.beat_dance ?? 1), c.currentTime, .08);
   }
+  private edmBuf?: AudioBuffer; private edmLoad?: Promise<void>; private edmNode?: { s: AudioBufferSourceNode; f: BiquadFilterNode; p: StereoPannerNode; g: GainNode }; private edmT = 0;
+  /** SAE upper-deck DJ's 128 BPM EDM loop, filtered and panned by distance. Fades out when calls stop. */
+  edm(v: number, cutoff: number, pan: number, phase = 0) {
+    const c = this.ctx; if (!c || c.state !== 'running' || v < .004 || this.mg >= 0) return;
+    this.edmT = c.currentTime;
+    if (!this.edmBuf) {
+      this.edmLoad ??= renderEdmLoop(c.sampleRate).then(b => { this.edmBuf = b; }).catch(e => console.warn('edm', e));
+      return;
+    }
+    if (!this.edmNode) {
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), p = c.createStereoPanner(), g = c.createGain();
+      s.buffer = this.edmBuf; s.loop = true; s.loopEnd = Math.min(EDM_LEN, this.edmBuf.duration);
+      f.type = 'lowpass'; f.Q.value = .75; f.frequency.value = cutoff;
+      p.pan.value = pan; g.gain.value = 0;
+      s.connect(f); f.connect(p); p.connect(g); g.connect(this.bus.music);
+      s.start(0, ((phase % EDM_LEN) + EDM_LEN) % EDM_LEN);
+      this.edmNode = { s, f, p, g };
+    }
+    const t = c.currentTime;
+    this.edmNode.g.gain.setTargetAtTime(v * .9, t, .1);
+    this.edmNode.f.frequency.setTargetAtTime(cutoff, t, .12);
+    this.edmNode.p.pan.setTargetAtTime(pan, t, .08);
+  }
   private mg = -1; private mt = 0; private fight?: Beat; private hum?: Beat;
   /** Music of a mog battle: -1 off, 0 a low drone, 1 the beat, 2 the beat from the top at full volume. */
   mog(stage: number) {
@@ -138,7 +162,7 @@ export class Sound {
   menu() { if (this.ctx?.state === 'running') this.seq(); }
   update(dt: number) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
-    if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; }
+    if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
     this.level('rain', k.cur.rain * .8); this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
     this.level('fountain', Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
