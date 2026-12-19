@@ -148,6 +148,11 @@ await test('a player who keeps cheating is removed', {}, async ({ join }) => { c
 await test('private codes are six letters and guessing is slowed down', {}, async ({ join, dial }) => {
   const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);   const guess = async code => ask(await dial(), 'join', { name: 'G', look, code }); for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none'); assert.equal((await guess(p.r.code)).err, 'slow', 'even the right code waits after many wrong ones');
 });
+await test('models are sent compressed, as models', {}, async ({ url }) => {
+  if (!fs.existsSync(new URL('../dist/assets/chars/ss.glb.br', import.meta.url))) return console.log('     (no compressed models in dist: run npm run build first. Skipped)');
+  for (const enc of ['br', 'gzip']) { const r = await fetch(`${url}/assets/chars/ss.glb`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding'), enc); assert.equal(r.headers.get('content-type'), 'model/gltf-binary'); assert.equal(new TextDecoder().decode(new Uint8Array(await r.arrayBuffer()).subarray(0, 4)), 'glTF'); }
+  const r = await fetch(`${url}/assets/chars/ss.glb`, { headers: { 'accept-encoding': 'identity' } }); assert.equal(r.headers.get('content-encoding'), null); assert.equal(r.headers.get('content-type'), 'model/gltf-binary');
+});
 await test('floods from one connection are dropped', {}, async ({ dial }) => { const s = await dial(); let n = 0; for (let i = 0; i < 1200; i++) s.emit('ping2', null, () => n++); await wait(600); assert.ok(n > 0 && n <= 420, 'answered ' + n); });
 await test('an oversized message closes the connection', {}, async ({ dial }) => { const s = await dial(), gone = next(s, 'disconnect'); s.emit('chat', { t: 'x'.repeat(100000) }); await gone; });
 await test('one address cannot open connections without end', {}, async ({ url }) => { let ok = 0, no = 0; const L = []; for (let i = 0; i < 30; i++) { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }); L.push(s); s.on('connect', () => ok++); s.on('connect_error', () => no++); } await wait(800); L.forEach(s => s.disconnect()); assert.ok(ok <= 21 && no >= 9, `${ok} in, ${no} refused`); });
