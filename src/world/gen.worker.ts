@@ -324,7 +324,7 @@ async function gen(q: GenReq): Promise<GenRes> {
 }
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
 onmessage = async (e: MessageEvent) => {
-  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd)); base = e.data.base; aveSign = e.data.aveSign; return; }
+  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd)); base = e.data.base; aveSign = e.data.aveSign; return; } if ('site' in e.data) { T.site = e.data.site ?? undefined; return; }
   const q = e.data as GenReq;
   try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
   catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }

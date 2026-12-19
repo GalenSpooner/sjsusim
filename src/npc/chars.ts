@@ -102,7 +102,7 @@ export class Person {
   async dress(put: Look) {
     const look = (put.wear ?? 0) & 8 && !((put.wear ?? 0) & 1) ? { ...put, outfit: put.shape[0] === 'm' ? 8 : 4, tint: '#e3b93a' } : put; // the gold hoodie is the sweater mesh in gold, with a hood added (suit.ts)
     const set = manifest.shapes[look.shape], o = set[look.outfit % set.length], hs = manifest.hair[look.shape], bald = look.hair < 0, hr = hs[Math.max(0, look.hair) % hs.length], male = look.shape[0] === 'm', skins = manifest.skins[male ? 'm' : 'f'], skin = skins[look.skin % skins.length];
-    const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]); const prev = this.cur; for (const f of this.off.splice(0)) f(); this.cut(null); this.covered = false; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = put; this.over = undefined;
+    const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]); const prev = this.cur; for (const f of this.off.splice(0)) f(); this.cut(null); this.covered = this.armor = false; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = put; this.over = undefined;
     const b = skClone(bg), h = skClone(hg); let sk!: THREE.Skeleton, bind!: THREE.Matrix4; b.traverse(q => { if ((q as THREE.Bone).isBone) this.bones[q.name] = q as THREE.Bone; });
     const take = (q: THREE.SkinnedMesh, hair: boolean) => {
       const nm = (q.name || q.parent?.name || '').replace(/_\d+$/, ''), low = nm.endsWith('_lod'), r = nm.replace('_lod', ''), pt = o.parts.find(e => e.r === r); q.material = hair ? pmat('hair', hr.f, hr.a, hairOf(look, hr.name)) : r === 'body' ? pmat('body', skin, 0) : pmat(r, pt?.f, pt?.a, r === 'cloth0' ? look.tint : r === 'brow' ? '#2a1e18' : undefined, look.pant);
@@ -117,6 +117,9 @@ export class Person {
   cut(m: Cut | null) { if (!m) { this.cutter?.free(); this.cutter = undefined; } else if (this.cutter) this.cutter.set(m); else if (this.look.hair >= 0) this.cutter = new Cutter(this, m); }
   /** Puts on what the bits of Look.wear say: 1 husky suit, 2 duck hat, 4 foam finger, 8 hoodie. The suit covers everything, hat included. */
   private put(w: number) { if (!(w & 15)) return; if (w & 1) { this.off.push(wear(this, 'husky')); this.covered = true; } else { if (w & 8) this.off.push(wear(this, 'hoodie')); if (w & 2) this.off.push(wear(this, 'duck')); } if (w & 4) this.off.push(wear(this, 'finger')); for (const m of [...this.hi, ...this.lo]) if (this.covered) m.visible = false; }
+  private armor = false;
+  /** Puts the flying suit on over everything, or takes it off and gives the clothes back. */
+  suit(on: boolean) { if (on === this.armor) return; this.armor = on; for (const f of this.off.splice(0)) f(); this.covered = on; if (on) this.off.push(wear(this, 'rocket')); const l = this.lod; this.lod = -1; this.setLod(Math.max(0, l)); if (!on) this.put(this.look.wear ?? 0); }
   /** Skinned parts of one detail level, hair included. */
   meshes(low: boolean) { return (low && this.lo.length ? this.lo : this.hi) as THREE.SkinnedMesh[]; }
   /** Recolours the main garment without rebuilding the character. */

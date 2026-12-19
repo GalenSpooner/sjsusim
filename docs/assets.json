@@ -1,14 +1,5 @@
 [
  {
-  "id": "George Washington bust (Houdon), 3D scan npg_70_4",
-  "use": "head of the George Washington statue",
-  "source": "https://3d.si.edu",
-  "license": "CC0 1.0",
-  "authors": [
-   "Smithsonian Institution"
-  ]
- },
- {
   "id": "clean_asphalt",
   "use": "texture asphalt",
   "source": "https://polyhaven.com/a/clean_asphalt",
@@ -682,6 +673,28 @@
   "changes": "simplified, textures resized"
  },
  {
+  "id": "jet",
+  "use": "model",
+  "title": "Blue Angels FA/18",
+  "source": "https://sketchfab.com/3d-models/af0fde87125844bb947322526a9611fe",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Aidan McTaggart"
+  ],
+  "changes": "simplified, repainted, markings removed"
+ },
+ {
+  "id": "hawk",
+  "use": "model",
+  "title": "Uh60",
+  "source": "https://sketchfab.com/3d-models/47b4230a324c4390a105f656ff1210b9",
+  "license": "CC BY 4.0",
+  "authors": [
+   "manilov.ap"
+  ],
+  "changes": "simplified, repainted, markings removed"
+ },
+ {
   "id": "blade",
   "use": "ODM gear blades",
   "title": "Low poly sword 903",
@@ -1310,6 +1323,15 @@
   "changes": "trimmed, levelled, converted to MP3"
  },
  {
+  "id": "George Washington bust (Houdon), 3D scan npg_70_4",
+  "use": "head of the George Washington statue",
+  "source": "https://3d.si.edu",
+  "license": "CC0 1.0",
+  "authors": [
+   "Smithsonian Institution"
+  ]
+ },
+ {
   "id": "OpenStreetMap (also through BBBike and Geofabrik extracts)",
   "use": "streets, buildings, paths, places",
   "source": "https://www.openstreetmap.org/copyright",
@@ -1337,8 +1359,17 @@
   ]
  },
  {
+  "id": "USGS National Map orthoimagery, Pullman",
+  "use": "aerial photographs and ground colours of Pullman",
+  "source": "https://www.usgs.gov/programs/national-geospatial-program/national-map",
+  "license": "Public domain",
+  "authors": [
+   "U.S. Geological Survey"
+  ]
+ },
+ {
   "id": "Terrain Tiles (terrarium)",
-  "use": "mountains and hills beyond the map",
+  "use": "mountains and hills beyond the map, ground of Pullman",
   "source": "https://registry.opendata.aws/terrain-tiles/",
   "license": "Public domain and open data, see source",
   "authors": [
@@ -1350,7 +1381,7 @@
  },
  {
   "id": "MakeHuman system assets",
-  "use": "people, clothes, hair; body and face of S.S. (suit, cape, emblem, hair and poses are original, tools/hero.py and src/hero); body and clothes of Bob the Mongoose (cape, mask and badge are original, src/pals/bob.ts and tools/bob_cloth.py); body of the green giant in the chess resignation scene (skin, horns, teeth, torn clothes and poses are original, tools/giant.py and src/chess/giant.ts)",
+  "use": "people, clothes, hair; body and face of Siddarth (suit, cape, emblem, hair and poses are original, tools/hero.py and src/hero); body and clothes of Bob the Mongoose (cape, mask and badge are original, src/pals/bob.ts and tools/bob_cloth.py); body of the green giant in the chess resignation scene (skin, horns, teeth, torn clothes and poses are original, tools/giant.py and src/chess/giant.ts)",
   "source": "https://static.makehumancommunity.org",
   "license": "CC0 1.0",
   "authors": [

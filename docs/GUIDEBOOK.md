@@ -31,7 +31,7 @@ Everything in the game and how to play it. New here? Read [Your first ten minute
 1. Choose **Play** to join other people, or **Play alone**. Pick a look and a name.
 2. Walk with `W` `A` `S` `D`, look with the mouse, run with `Shift`.
 3. Press `F`. You are now on a skateboard. Press it again to get off. Next to a scooter or a bike, `F` takes that instead.
-4. Press `N` for the map. Zoke Jogger, Gubby and the Viewfinder are marked on it: those are missions.
+4. Press `N` for the map. Zoke Jogger, Gubby, the Viewfinder and the WSU graffiti are marked on it: those are missions.
 5. Press `↑` for your phone and open **Gigs**. Mark the burger job and go cook something.
 6. Press `J` to join a scooter race from wherever you are.
 
@@ -298,6 +298,30 @@ Look through the **Viewfinder** south of Drumheller Fountain. The mountain blows
 ### Gubby's 20 Cups
 
 **Gubby**, a short walk north of the fountain, is very thirsty. Fill cups at the fountain or at the drinking fountains beside the paths, carry up to four at a time and walk back without spilling. Friends can help. Then see what twenty cups do.
+
+### Bring Back Husk
+
+Somebody has sprayed **WSU** in crimson on a plywood fence on campus, with a **!** over it. The fence turns up in a different place after every mission. Look at it and the mission starts; anyone can join with `Y`.
+
+The Cougs take Husk. You follow them to Pullman in a flying bus, put on a husky suit and jump.
+
+| Key | In the suit |
+|---|---|
+| `W` `A` `S` `D` | Fly the way you look |
+| `Space`, `Alt` | Up, down |
+| `Shift` | Faster |
+| Hold left click | Repulsors |
+| `E` | Grab Husk when he is near |
+
+1. Fight your way down through the ships and land in their stadium.
+2. Find Husk. The scanner goes from cold to hot, and the ship that holds him has to be shot down.
+3. Carry him up to the buses. He is heavy, so whoever has him flies at a third of the speed. If you are hit you drop him, so stay together: anybody can catch him. If a ship gets him, shoot it down before it is gone.
+
+Everybody has to make it back to the buses. Ships are tougher when the team is larger.
+
+### Skipping scenes
+
+In every mission, `Space` votes to skip the scene. More than half of the team has to vote, and the count is on the screen.
 
 ### Errands
 

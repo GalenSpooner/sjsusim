@@ -15,6 +15,7 @@ import { Sky } from './sky';
 import { ZONE, inside } from './bounds';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
 import type { GenReq, GenRes } from './gen.worker';
+import { SITE, SITE_PHOTO, SITE_SKIP, atSite, hillMat, hillMesh, loadSite, siteLandmarks } from './site';
 import { loadModel } from '../core/assets';
 
 /** Collision groups: high 16 bits membership, low 16 bits filter. */
@@ -65,13 +66,13 @@ export class World {
 
   private request(cx: number, cz: number, near: boolean) {
     const k = key(cx, cz); let w = 0; for (let i = 1; i < this.ws.length; i++) if (this.load[i] < this.load[w]) w = i; if (this.load[w] >= 2) return false;
-    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REPLACED, signs: near ? this.signs.get(k) ?? [] : [] } satisfies GenReq); return true;
+    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: this.away ? [...REPLACED, ...SITE_SKIP] : REPLACED, signs: near ? this.signs.get(k) ?? [] : [] } satisfies GenReq); return true;
   }
   private install(q: GenRes) {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);
     const g = new THREE.Group(), n = q.tn, tex = [[q.t1, n], [q.t2, n / 2], [q.t3, n]].map(([d, s]) => { const t = new THREE.DataTexture(d as Uint8Array<ArrayBuffer>, s as number, s as number, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = q.near ? 8 : 2; t.needsUpdate = true; t.onUpdate = () => { (t.image as { data: unknown }).data = null; }; return t; });
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(q.terrain.pos, 3)); tg.setAttribute('normal', new THREE.BufferAttribute(q.terrain.nor, 3)); tg.setIndex(new THREE.BufferAttribute(q.terrain.idx, 1)); tg.computeBoundingSphere();
-    const ground = new THREE.Mesh(tg, this.mats.ground(tex[0], tex[1], tex[2], n, q.near, !this.exists.has(k))); ground.receiveShadow = true; g.add(ground); g.position.set(q.cx * CH, 0, q.cz * CH);
+    const ground = new THREE.Mesh(tg, this.mats.ground(tex[0], tex[1], tex[2], n, q.near, !this.exists.has(k), this.away && atSite(q.cx * CH, q.cz * CH) ? this.away : undefined)); ground.receiveShadow = true; g.add(ground); g.position.set(q.cx * CH, 0, q.cz * CH);
     let arch: THREE.Mesh | undefined; if (q.arch.idx.length) { const b = new THREE.BufferGeometry(), o = q.arch; b.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); b.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2)); b.setAttribute('aA', new THREE.BufferAttribute(o.a, 4)); b.setAttribute('aF', new THREE.BufferAttribute(o.f, 2)); b.setAttribute('aC', new THREE.BufferAttribute(o.col, 4, true)); b.setIndex(new THREE.BufferAttribute(o.idx, 1)); b.computeBoundingSphere(); arch = new THREE.Mesh(b, this.mats.arch); arch.castShadow = q.near; arch.receiveShadow = true; g.add(arch); }
     for (const a of q.data.a ?? []) if (a.k === 'H') { // ponds and fountain basins above lake level
       let mx = -1e9, mn = 1e9, sx = 0, sz = 0; for (let i = 0; i < a.p.length; i += 2) { const y = this.T.at(a.p[i], a.p[i + 1]); mx = Math.max(mx, y); mn = Math.min(mn, y); sx = Math.max(sx, Math.abs(a.p[i] - a.p[0])); sz = Math.max(sz, Math.abs(a.p[i + 1] - a.p[1])); } if (mn < this.meta.lake + 1 || sx > 90 || sz > 90) continue;
@@ -103,13 +104,13 @@ export class World {
   mapped(x: number, z: number) { const o = this.meta.outer; return x > o.x0 + 90 && z > o.z0 + 90 && x < o.x0 + o.w * o.cell - 90 && z < o.z0 + o.h * o.cell - 90; }
   /** Open country past the mapped city gets ground to stand on too, but not under water. */
   private wet = new Map<string, boolean>();
-  private wild(cx: number, cz: number) { const k = key(cx, cz); let w = this.wet.get(k); if (w === undefined) { w = true; for (let i = 0; i < 9 && w; i++) { const y = this.T.at((cx + i % 3 / 2) * CH, (cz + (i / 3 | 0) / 2) * CH); if (this.mapped((cx + .5) * CH, (cz + .5) * CH) ? y > this.meta.lake : y > 1.3 && Math.abs(y - this.meta.lake) > 1.6) w = false; } if (this.wet.size > 4000) this.wet.clear(); this.wet.set(k, w); } return !w; }
+  private wild(cx: number, cz: number) { if (atSite(cx * CH, cz * CH)) return false; /* kept free for Pullman: forest built here before its map arrives would stay */ const k = key(cx, cz); let w = this.wet.get(k); if (w === undefined) { w = true; for (let i = 0; i < 9 && w; i++) { const y = this.T.at((cx + i % 3 / 2) * CH, (cz + (i / 3 | 0) / 2) * CH); if (this.mapped((cx + .5) * CH, (cz + .5) * CH) ? y > this.meta.lake : y > 1.3 && Math.abs(y - this.meta.lake) > 1.6) w = false; } if (this.wet.size > 4000) this.wet.clear(); this.wet.set(k, w); } return !w; }
   ready(x: number, z: number) { const cx = Math.floor(x / CH), cz = Math.floor(z / CH); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (this.dist(cx + i, cz + j, x, z) < 45 && (this.exists.has(key(cx + i, cz + j)) || this.wild(cx + i, cz + j)) && !this.chunks.get(key(cx + i, cz + j))?.near) return false; return true; }
   /** Fraction of chunks within view that are loaded. */
   coverage(x: number, z: number, rad: number) { let a = 0, b = 0; for (const [cx, cz] of this.meta.chunks) if (this.dist(cx, cz, x, z) < rad) { a++; if (this.chunks.has(key(cx, cz))) b++; } return a ? b / a : 1; }
   private turn = false; private last = 0; private wants: { cx: number; cz: number; near: boolean; d: number }[] = [];
   update(p: THREE.Vector3, cam: THREE.PerspectiveCamera, t: number, budget = 1) {
-    for (let i = 0; i < budget && this.done.length; i++) this.install(this.done.shift()!);
+    for (let i = 0; i < budget && this.done.length; i++) { const q = this.done.shift()!; if (!this.away && atSite(q.cx * CH, q.cz * CH)) this.pend.delete(key(q.cx, q.cz)); /* ordered before Pullman was put away */ else this.install(q); }
     const f = cam.getWorldDirection(new THREE.Vector3()); view.set(cam, f.y); f.y = 0; f.normalize(); const c = cam.getWorldPosition(new THREE.Vector3());
     if (t - this.last > .25 || budget > 1) {
       this.last = t; this.wants.length = 0;
@@ -122,6 +123,16 @@ export class World {
     for (const l of this.landmarks) { const d = Math.hypot(l.x - p.x, l.z - p.z) - l.r; l.obj.visible = d < l.far; const on = d < 90, b = this.lmBody.get(l.name + l.x); if (on && !b) { const v = new Float32Array(l.col.v), q = new Uint32Array(l.col.i); if (q.length) this.lmBody.set(l.name + l.x, [this.phys.createCollider(this.R.ColliderDesc.trimesh(v, q).setCollisionGroups(grp(CG.BUILD, 0xffff)))]); } else if (!on && b && d > 130) { b.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } }
     if (this.jets) { const u = (this.jets.m.material as THREE.ShaderMaterial).uniforms; u.t.value = t; u.l.value = 1 - this.sky.night * .8; this.jets.m.visible = Math.hypot(p.x - this.jets.m.position.x, p.z - this.jets.m.position.z) < 500; }
   }
+  /** Set while Pullman is in the world: how its ground looks from far off. */ away: { glsl: string; map: THREE.Texture } | null = null; private going = 0; private ours: string[] = []; private built?: Landmark[];
+  /** Puts Pullman into the world, or takes it out again. The streets appear as soon as somebody is near them. */
+  async site(on: boolean) {
+    const n = ++this.going, clean = () => { for (const c of [...this.chunks.values()]) if (atSite(c.cx * CH, c.cz * CH)) this.drop(c, true); };
+    if (!on) { if (!this.away) return; this.away = null; this.T.site = undefined; for (const w of this.ws) w.postMessage({ site: null }); for (const k of this.ours) this.exists.delete(k); this.ours.length = 0; clean(); this.done = this.done.filter(q => !atSite(q.cx * CH, q.cz * CH)); this.wants.length = 0; this.far.site(null, this.sky.dome); for (const l of this.built ?? []) { this.scene.remove(l.obj); const i = this.landmarks.indexOf(l); if (i >= 0) this.landmarks.splice(i, 1); this.lmBody.get(l.name + l.x)?.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } this.water(true); return; }
+    if (this.away) return; const d = await loadSite(this.r); if (n !== this.going) return; clean(); this.T.site = d.grids; for (const w of this.ws) w.postMessage({ site: d.grids }); this.away = { glsl: SITE_PHOTO(d.info), map: d.near }; for (const [x, z] of d.info.chunks) { const k = key(x, z); if (!this.exists.has(k)) { this.exists.add(k); this.ours.push(k); } } this.wants.length = 0;
+    const m = new THREE.Mesh(hillMesh(d.info, this.T), hillMat(d.info, d.near, d.far, this.far.siteU)); m.position.set(SITE.x, 0, SITE.z); m.frustumCulled = false; this.far.site(m, this.sky.dome); this.water(false);
+    const L = this.built ??= await siteLandmarks(this.T); if (n !== this.going || this.landmarks.includes(L[0])) return; for (const l of L) { l.obj.visible = false; this.scene.add(l.obj); this.landmarks.push(l); }
+  }
+  private water(on: boolean) { this.sky.water.visible = on; }
   chunkOf(x: number, z: number) { return this.chunks.get(key(Math.floor(x / CH), Math.floor(z / CH))); }
   stats() { let n = 0; for (const c of this.chunks.values()) if (c.near) n++; return { chunks: this.chunks.size, near: n, pending: this.pend.size, queue: this.wants.length }; }
 }
