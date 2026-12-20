@@ -11,13 +11,13 @@ const pic = (n: string) => { const i = new Image(); i.src = 'data/' + n; return 
 let asked = false, img!: HTMLImageElement, city!: HTMLImageElement, land!: { i: HTMLImageElement; s: number }[];
 /** Starts the map pictures downloading (about 3 MB). Called when play starts rather than at page load, so they stay out of the way of the title screen's own downloads. */
 export function loadMap() { if (asked) return; asked = true; img = pic('map.jpg'); city = pic('map_city.jpg'); land = ([['d', 260000], ['b', 25600]] as const).map(([n, s]) => ({ i: pic(photoUrl(n).replace(/^data\//, '')), s })); }
-const BOX = [-1700, -1500, 1500, 1700];
+const BOX = [-1500, -900, 1300, 1300];
 /** Sheets from coarse to fine. X and Z turn world meters into pixels, k is pixels per meter. */
 function sheets(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k: number) { loadMap(); const m = G.world.meta, o = m.outer, ok = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0; if (k < 1.2) { for (const l of land) if (ok(l.i)) g.drawImage(l.i, X(-l.s / 2), Z(-l.s / 2), l.s * k, l.s * k); } if (ok(city)) g.drawImage(city, X(o.x0), Z(o.z0), o.w * o.cell * k, o.h * o.cell * k); if (k > .05 && ok(img)) g.drawImage(img, X(m.x0), Z(m.z0), img.width / PX * k, img.height / PX * k); }
-const FAR_NAMES: [string, number, number][] = [['Mount Rainier', 42368, 89023], ['Downtown Seattle', -2300, 5400], ['Space Needle', -3246, 4193], ['Gas Works Park', -2310, 1075], ['Green Lake', -2700, -2700], ['Capitol Hill', -1200, 3600]];
+const FAR_NAMES: [string, number, number][] = [];
 type Pt = { x: number; z: number; n: string };
 export interface Pick { title: string; verb: string; ok: (p: Pt | null) => void }
-const NAMED = ['The Quad', 'Red Square', 'Drumheller Fountain', 'Rainier Vista', 'Parrington Lawn', 'Denny Yard'];
+const NAMED = ['Tower Lawn', 'Library Lawn', 'Spartan Rose Garden', 'Plaza de San José'];
 const arrow = (g: CanvasRenderingContext2D) => { g.fillStyle = '#fff'; g.strokeStyle = '#1b1133'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.stroke(); g.fill(); };
 
 export function minimap(c: HTMLCanvasElement) {
@@ -32,7 +32,7 @@ export function minimap(c: HTMLCanvasElement) {
 
 export function openMap(ui: UI, pick?: Pick) {
   loadMap(); let sel: Pt | null = null, sure = false, live = 0; const el = ui.modal('map', () => { removeEventListener('resize', draw); clearInterval(live); pick?.ok(sure ? sel : null); }); el.className = 'map';
-  const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, x); el.append(c, sd, h('div', 'credit', 'Map data © OpenStreetMap contributors (ODbL), City of Seattle, USGS'));
+  const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, x); el.append(c, sd, h('div', 'credit', 'Map data © OpenStreetMap contributors (ODbL)'));
   const m = G.world.meta, s = G.s, g = c.getContext('2d')!, reg = G.world.reg.filter(r => r.named && inside(r.x, r.z, ZONE) > -10).sort((a, b) => b.area - a.area), least = () => Math.min((innerWidth - 340) / (BOX[2] - BOX[0]), innerHeight / (BOX[3] - BOX[1])) * .94; let cx = G.player.p.x, cz = G.player.p.z, k = 1.1;
   const keep = () => { const r = 170 / k; cx = clamp(cx, BOX[0] - r, BOX[2]); cz = clamp(cz, BOX[1], BOX[3]);  };
   const draw = () => {
@@ -45,7 +45,7 @@ export function openMap(ui: UI, pick?: Pick) {
     for (const [x, z, n] of G.mission?.marks() ?? []) { const w = n === 'Water'; dot(x, z, w ? '#7fc7e8' : '#e8c547', 7); lab(n, X(x), Z(z) - 13, '700 13px ' + F, w ? '#bfe9ff' : '#ffe9b0'); }
     for (const [x, z, n] of G.foot?.mapMarks() ?? []) { dot(x, z, '#e8c547', 7); lab(n, X(x), Z(z) + 20, '700 13px ' + F, '#ffe9b0'); }
     for (const [x, z, n] of G.barber?.marks() ?? []) { dot(x, z, '#e8c547', 7); lab(n, X(x), Z(z) + 20, '700 13px ' + F, '#ffe9b0'); }
-    if (sel) { dot(sel.x, sel.z, '#e8c547', 11); lab(sel.n === 'your pin' ? 'Here' : sel.n, X(sel.x), Z(sel.z) - 18, '700 16px ' + F, '#e8c547'); } for (const p of m.places) if (NAMED.includes(p.n) && k > .35) lab(p.n, X(p.x), Z(p.z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); for (const [n, x, z] of FAR_NAMES) lab(n, X(x), Z(z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); if (k < .35) lab('UW', X(-100), Z(250), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); const mn = 2600 / (k * k); for (const e of reg) if (e.area > mn) lab(e.name, X(e.x), Z(e.z), '600 13px ' + F);
+    if (sel) { dot(sel.x, sel.z, '#e8c547', 11); lab(sel.n === 'your pin' ? 'Here' : sel.n, X(sel.x), Z(sel.z) - 18, '700 16px ' + F, '#e8c547'); } for (const p of m.places) if (NAMED.includes(p.n) && k > .35) lab(p.n, X(p.x), Z(p.z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); for (const [n, x, z] of FAR_NAMES) lab(n, X(x), Z(z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); if (k < .35) lab('SJSU', X(-200), Z(260), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); const mn = 2600 / (k * k); for (const e of reg) if (e.area > mn) lab(e.name, X(e.x), Z(e.z), '600 13px ' + F);
     g.save(); g.translate(X(G.player.p.x), Z(G.player.p.z)); g.rotate(Math.PI - G.player.yaw); arrow(g); g.restore();
   };
   const tell = () => { if (pick) { inf.textContent = ''; return; } const r = G.game.route; inf.textContent = s.waypoint ? `Route to ${s.waypoint.n}${r ? `, ${miles(r.l)}, about ${Math.max(1, Math.round(r.l / 200))} min at a jog` : ''}.` : ''; };

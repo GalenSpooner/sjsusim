@@ -10,11 +10,11 @@ export interface SaveState {
 }
 export interface Settings { quality: 'low' | 'medium' | 'high'; view: number; scale: number; auto: boolean; shadows: boolean; fov: number; sens: number; invert: boolean; master: number; music: number; sfx: number; amb: number; keys: Partial<Record<Action, string>>; crowd: number; traffic: number; timeScale: number; subtitles: boolean; shake: boolean; textScale: number; units: 'mph' | 'kmh'; /** Skateboard stance: regular rides left foot forward. */ stance: 'regular' | 'goofy'; /** open: always sending, push: only while the key is held. */ mic: 'open' | 'push'; voice: number; tags: boolean; chat: boolean }
 export const DEFAULT_SETTINGS: Settings = { quality: 'medium', view: 900, scale: 1, auto: true, shadows: true, fov: 62, sens: 1, invert: false, master: .8, music: .5, sfx: .8, amb: .7, keys: {}, crowd: 1, traffic: 1, timeScale: 1, subtitles: true, shake: true, textScale: 1, units: 'mph', stance: 'regular', mic: 'push', voice: 1, tags: true, chat: true };
-export function loadSettings(): Settings { try { const s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('uwsim.settings') ?? '{}') }; delete s.keys.inv; return s; } catch { return { ...DEFAULT_SETTINGS }; } }
-export function saveSettings(s: Settings) { try { localStorage.setItem('uwsim.settings', JSON.stringify(s)); } catch { /* storage blocked: settings last for this visit */ } }
+export function loadSettings(): Settings { try { const s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('sjsusim.settings') ?? '{}') }; delete s.keys.inv; return s; } catch { return { ...DEFAULT_SETTINGS }; } }
+export function saveSettings(s: Settings) { try { localStorage.setItem('sjsusim.settings', JSON.stringify(s)); } catch { /* storage blocked: settings last for this visit */ } }
 export const VERSION = 4;
 export function newState(name: string, look: Look): SaveState {
-  return { v: VERSION, slot: 'me', name, look, day: 0, hour: 9.5, weather: 'clear', x: -300, y: 50, z: 222, yaw: Math.PI / 2, posts: [], followers: 12, photos: [], met: [], found: [], stats: {}, howl: { track: 0, on: false }, waypoint: null, money: START_MONEY, xp: 0, firsts: [], owned: [], worn: [], kennel: [], carPaint: {}, bag: [], trials: {}, wallet: [], onboard: 0, playtime: 0, savedAt: 0 };
+  return { v: VERSION, slot: 'me', name, look, day: 0, hour: 9.5, weather: 'clear', x: -303, y: 26, z: 278, yaw: Math.PI, posts: [], followers: 12, photos: [], met: [], found: [], stats: {}, howl: { track: 0, on: false }, waypoint: null, money: START_MONEY, xp: 0, firsts: [], owned: [], worn: [], kennel: [], carPaint: {}, bag: [], trials: {}, wallet: [], onboard: 0, playtime: 0, savedAt: 0 };
 }
 /** Brings older or damaged saves up to the current shape, dropping fields that are gone. Returns null when the data is not a save at all. */
 export function migrate(o: unknown): SaveState | null {
@@ -22,7 +22,7 @@ export function migrate(o: unknown): SaveState | null {
   const b = newState(s.name.slice(0, 16), s.look) as unknown as Record<string, unknown>, q = s as Record<string, unknown>; for (const k of [...Object.keys(b), 'chess', 'pet']) if (q[k] !== undefined && q[k] !== null && (b[k] === undefined || b[k] === null || typeof q[k] === typeof b[k])) b[k] = q[k];
   const r = b as unknown as SaveState; for (const k of ['day', 'hour', 'x', 'y', 'z', 'yaw', 'followers', 'playtime', 'money', 'xp'] as const) if (!Number.isFinite(r[k])) r[k] = newState(r.name, r.look)[k]; r.name = s.name.slice(0, 16); r.hour = ((r.hour % 24) + 24) % 24; r.slot = 'me'; r.v = VERSION; return r;
 }
-const DB = 'uwsim', ST = 'saves';
+const DB = 'sjsusim', ST = 'saves';
 function db(): Promise<IDBDatabase> { return new Promise((ok, no) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
 async function tx<T>(m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction(ST, m), q = f(t.objectStore(ST)); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); } finally { d.close(); } }
 export async function writeSave(s: SaveState) { s.savedAt = Date.now(); await tx('readwrite', o => o.put(JSON.parse(JSON.stringify(s)), s.slot)); }

@@ -12,7 +12,7 @@ export interface Prompt { label: string; go: () => void; d: number; key?: 'use' 
 export interface Spot { x: number; z: number; n: string }
 const pick = <T,>(a: readonly T[]): T => a[(Math.random() * a.length) | 0];
 /** Places to get dropped off, for the car service and for spawning. */
-export const STOPS: Spot[] = [{ x: -286, z: 219, n: 'Red Square' }, { x: -124, z: 74, n: 'The Quad' }, { x: -161, z: 428, n: 'Drumheller Fountain' }, { x: -107, z: 560, n: 'Rainier Vista' }, { x: -20, z: 235, n: 'The HUB lawn' }, { x: -240, z: -60, n: 'Denny Yard' }, { x: -307, z: -318, n: 'The W' }, { x: 37, z: -190, n: 'North campus' }, { x: -400, z: 100, n: 'Parrington Lawn' }];
+export const STOPS: Spot[] = [{ x: -303, z: 278, n: 'Tower Lawn' }, { x: -450, z: 196, n: 'MLK Library' }, { x: -65, z: 84, n: 'Student Union' }, { x: 11, z: 311, n: 'SRAC' }, { x: -108, z: -72, n: 'Engineering' }, { x: 8, z: -489, n: 'Sparta505' }, { x: -958, z: -493, n: 'La Victoria' }];
 /** The campus clock when everyone shares one sky: a day lasts 24 real minutes. ms is the server's time. */
 export function campus(ms: number) { const h = ms / 60000 + 9; return { day: Math.floor(h / 24), hour: h % 24 }; }
 /** The same day and hour always bring the same weather, so every player sees the same sky. */
