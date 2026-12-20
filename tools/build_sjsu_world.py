@@ -64,8 +64,12 @@ def building_look(kind: str, name: str) -> tuple[str, str, str]:
     text = (name or "").lower()
     if "tower hall" in text or kind in {"church", "cathedral", "chapel"}:
         return "brickold", "#a66b50", "#5a4d48"
-    if "interdisciplinary science" in text or "business tower" in text:
+    if any(n in text for n in ("interdisciplinary science", "business tower", "boccardo business", "martin luther king")):
         return "darkglass", "#52636c", "#343c42"
+    if "student union" in text:
+        return "panel", "#c2aa84", "#70675d"
+    if "art building" in text:
+        return "concrete", "#d2c7b4", "#77716a"
     if kind in {"commercial", "retail", "hotel", "motel", "cinema"}:
         return "store", "#b58b6e", "#6b625b"
     if kind in {"apartments", "dormitory", "residential"}:
@@ -163,8 +167,10 @@ def main():
         p = flat(src["p"])
         if len(p) < 6 or area(p) < 3:
             continue
-        h = max(2.8, min(120.0, float(src.get("h") or 9)))
         name, kind = src.get("n") or "", src.get("k") or "yes"
+        h = max(2.8, min(120.0, float(src.get("h") or 9)))
+        if "tower hall" in name.lower():
+            h = max(h, 18.0)
         style, color, roof = building_look(kind, name)
         bid = 10000 + n
         floors = max(1, round(h / (3.6 if style in {"store", "industrial"} else 3.2)))

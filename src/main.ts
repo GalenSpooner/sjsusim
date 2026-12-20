@@ -77,8 +77,8 @@ let last = performance.now(), titleT = 0, tick = 0;
 function frame(now: number) {
   const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
   if (!G.playing) {
-    titleT += dt; const a = titleT * .035 + 2.2, x = -161 + Math.sin(a) * 44, z = 464 + Math.cos(a) * 44; /* 44 m keeps the whole circle clear of buildings and trees */
-    G.cam.position.set(x, w.T.at(-161, 464) + 19, z); G.cam.lookAt(-161, w.T.at(-161, 464) + 11, 464); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(-161, 60, 464), G.cam.position); G.ui?.update(dt);
+    titleT += dt; const a = titleT * .025 + 2.2, tx = -289.4, tz = 222, x = tx + Math.sin(a) * 72, z = tz + Math.cos(a) * 72;
+    G.cam.position.set(x, w.T.at(tx, tz) + 29, z); G.cam.lookAt(tx, w.T.at(tx, tz) + 21, tz); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); G.ui?.update(dt);
   } else {
     const I = G.input, ui = G.ui, P = G.player; I.poll(); I.sync(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; G.transit.update(dt); P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.carry.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.sec.update(dt); G.errands.update(dt); G.secret.update(dt); G.trials.update(dt); G.hood.update(dt); G.thieves.update(dt); G.pets.update(dt); G.extras.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); }

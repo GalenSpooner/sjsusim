@@ -118,11 +118,9 @@ export class Rags {
     for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? 3.5 : 5.4) && (w || m === 'foot') && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
   }
   update(dt: number) {
-    this.cool -= dt; const P = G.player; this.slip.update(dt);
-    // the player's own triggers: a long drop, or a sprint into a wall
-    if (!this.mine && this.cool <= 0 && P.mode === 'foot' && !P.rag && this.ok()) {
-      if (!P.ground && P.v.y < -11 && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4));
-    }
+    this.cool -= dt; const P = G.player;
+    // UW's Red Square slip zone overlaps Tower Lawn after the map conversion, and wall bumps can
+    // repeatedly retrigger after the four-second cooldown. Neither is an intentional SJSU mechanic.
     if (this.open) { this.struck(); if (P.ground && P.speed > 5.4 && !this.mine && this.ram(P.p, new V(Math.sin(P.yaw), 0, Math.cos(P.yaw)), P.speed, .9)) { P.v.x *= .6; P.v.z *= .6; P.shake = Math.max(P.shake, .25); } }
     for (let i = this.docs.length - 1; i >= 0; i--) { const d = this.docs[i], n = d.npc!; if (!n.on || this.step(d, dt, n)) { d.free(); d.phase = 'done'; this.docs.splice(i, 1); } }
     if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = Math.max(4, this.cool); P.rag = false; P.first = this.first; P.bump = false; }
