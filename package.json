@@ -1,5 +1,5 @@
 {
-  "name": "uw-simulator",
+  "name": "sjsu-simulator",
   "version": "1.0.0",
   "directories": {
     "doc": "docs"
@@ -15,7 +15,7 @@
   },
   "author": "Ryan Panda",
   "license": "MIT",
-  "description": "A multiplayer college campus in the browser: skate, race, work odd jobs, play football and fight giants. Unofficial parody.",
+  "description": "An open-world San Jose State and downtown San Jose simulator in the browser.",
   "keywords": [
     "game",
     "browser-game",
@@ -29,13 +29,13 @@
     "vite",
     "parody"
   ],
-  "homepage": "https://github.com/TheAgencyMGE/uw-simulator#readme",
+  "homepage": "https://galenspooner.github.io/sjsusim/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheAgencyMGE/uw-simulator.git"
+    "url": "git+https://github.com/GalenSpooner/sjsusim.git"
   },
   "bugs": {
-    "url": "https://github.com/TheAgencyMGE/uw-simulator/issues"
+    "url": "https://github.com/GalenSpooner/sjsusim/issues"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

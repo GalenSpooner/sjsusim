@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-next
+dist-public
 /data
 /archive
 /reel

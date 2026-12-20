@@ -2,11 +2,11 @@
 
 <img src="docs/images/hero.webp" alt="A player riding a yellow scooter across Red Square in front of a Gothic library" width="100%">
 
-# UW Simulator
+# SJSU Simulator
 
-**A multiplayer college campus in your browser. Skate it, race it, get a job on it, fight giants over it.**
+**San Jose State and downtown San Jose in your browser, rebuilt on the UW Simulator engine.**
 
-[![CI](https://github.com/TheAgencyMGE/uw-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAgencyMGE/uw-simulator/actions/workflows/ci.yml)
+[![CI](https://github.com/GalenSpooner/sjsusim/actions/workflows/ci.yml/badge.svg)](https://github.com/GalenSpooner/sjsusim/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/code-MIT-4b2e83)](LICENSE)
 [![Node 22.9+](https://img.shields.io/badge/node-22.9%2B-4b2e83)](package.json)
 [![Three.js](https://img.shields.io/badge/three.js-r187-e8c547)](https://threejs.org)
@@ -16,11 +16,11 @@
 
 </div>
 
-> Unofficial fan parody. Not affiliated with, endorsed by or sponsored by the University of Washington.
+> Unofficial fan project. Not affiliated with, endorsed by, or sponsored by San Jose State University. Based on the open-source UW Simulator.
 
 ## What is this?
 
-A walkable version of the University of Washington campus and the streets around it, built from open map data and lidar. There is nothing to install and no account to make. Open it, pick a look, and you are on campus with up to 23 other people.
+A walkable version of San Jose State University and the surrounding downtown streets, generated from OpenStreetMap data. There is nothing to install and no account to make: open it, pick a look, and explore in solo mode.
 
 There is no main quest. There is a kitchen that is on fire, a goose that wants your money, a retired professor who will beat you at chess, and a man who needs twenty cups of water.
 
@@ -52,8 +52,8 @@ Also: skateboard tricks, wall runs, chess, mog battles, co-op side missions, a w
 You need [Node.js](https://nodejs.org) 22.9 or newer and a browser with WebGL 2.
 
 ```sh
-git clone https://github.com/TheAgencyMGE/uw-simulator.git
-cd uw-simulator
+git clone https://github.com/GalenSpooner/sjsusim.git
+cd sjsusim
 npm install
 npm run build
 npm start
