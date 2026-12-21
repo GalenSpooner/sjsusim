@@ -126,7 +126,7 @@ function attachDjGear(p: Person) {
   head.attach(m);
 }
 
-const PALETTE = [new THREE.Color('#a855f7'), new THREE.Color('#e8c547'), new THREE.Color('#22d3ee'), new THREE.Color('#ec4899')];
+const PALETTE = [new THREE.Color('#a855f7'), new THREE.Color('#e5a823'), new THREE.Color('#22d3ee'), new THREE.Color('#ec4899')];
 
 export class SaeDj {
   person: Person | null = null;

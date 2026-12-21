@@ -194,7 +194,7 @@ export class Mog {
   private async poseOff(T: number) {
     const S = this.st!, { me, it } = this, hd = this.r.hard, n = hd < 1 ? 7 : hd < 1.3 ? 9 : 11, gap = 1.25 / Math.sqrt(hd), D = 1.6 + n * gap, Q = Array.from({ length: n }, () => pick(['left', 'right', 'jump'] as const)), AR = { left: '\u2190', right: '\u2192', jump: '\u2191' }, CL = ['Dance_Wave', 'Dance_Lasso', 'Dance_Robot', 'Dance_Kick', 'Dance_Sway']; let i = 0, sum = 0, el = 0, flash = 0, ok = 0;
     this.keyTo.set(-1, .8, -.4); this.close(me, .4, { d: 2.6, to: 2.2, sec: 9, y: -.3 }); this.tap();
-    this.draw = () => { for (let j = i; j < Math.min(n, i + 4); j++) { const k = (1.6 + j * gap - el) / gap; S.text(AR[Q[j]], S.w / 2 + k * S.w * .12, S.h * .3, j === i ? 120 : 70, j === i ? '#e8c547' : 'rgba(255,255,255,.55)'); } if (flash > 0) S.text(ok ? 'POSE!' : 'MISS', S.w / 2, S.h * .45, 60, ok ? '#7dffa0' : '#ff7a7a'); S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
+    this.draw = () => { for (let j = i; j < Math.min(n, i + 4); j++) { const k = (1.6 + j * gap - el) / gap; S.text(AR[Q[j]], S.w / 2 + k * S.w * .12, S.h * .3, j === i ? 120 : 70, j === i ? '#e5a823' : 'rgba(255,255,255,.55)'); } if (flash > 0) S.text(ok ? 'POSE!' : 'MISS', S.w / 2, S.h * .45, 60, ok ? '#7dffa0' : '#ff7a7a'); S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
     await this.call(3);
     await this.run(D, (k, dt, t) => {
       el = t; flash -= dt; const p = this.tap(), due = 1.6 + i * gap, any = p.left || p.right || p.jump;
@@ -206,7 +206,7 @@ export class Mog {
   private async flex(T: number) {
     const S = this.st!, { me } = this, hd = this.r.hard, L = hd < 1 ? [2, 3, 4, 6, 7, 8, 10, 11, 12, 14] : [2, 3, 3.5, 4, 6, 6.5, 7, 8, 10, 10.5, 11, 12, 13, 14], side = L.map((_, j) => (j + (hd > 1.2 ? (j >> 1) : 0)) % 2 ? 'right' : 'left') as ('left' | 'right')[], D = 16 * BEAT, lead = .9, win = .2, at = (j: number) => .8 + L[j] * BEAT; let i = 0, sum = 0, el = 0;
     this.keyTo.set(-1, .8, .2); this.close(me, .2, { d: 2.2, to: 1.9, sec: 8, y: -.2 }); this.tap();
-    this.draw = () => { for (let j = i; j < L.length; j++) { const k = (at(j) - el) / lead; if (k < 1 && k > 0) { const x = S.w / 2 + (side[j] === 'left' ? -1 : 1) * S.w * .12; S.ring(k, x, S.h * .45); if (j === i) S.text(side[j] === 'left' ? '\u2190' : '\u2192', x, S.h * .45 + 18, 46, '#e8c547'); } } S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
+    this.draw = () => { for (let j = i; j < L.length; j++) { const k = (at(j) - el) / lead; if (k < 1 && k > 0) { const x = S.w / 2 + (side[j] === 'left' ? -1 : 1) * S.w * .12; S.ring(k, x, S.h * .45); if (j === i) S.text(side[j] === 'left' ? '\u2190' : '\u2192', x, S.h * .45 + 18, 46, '#e5a823'); } } S.scores(this.lv.y, this.lv.t); S.timer(el / D); };
     await this.call(4);
     await this.run(D + .8, (k, dt, t) => {
       el = t; const p = this.tap(); if (i < L.length) { const e = t - at(i), a = Math.abs(e), pr = p.left || p.right; if (pr && a < win && p[side[i]]) { sum += a < .07 ? 1 : .7; me.p.once('Hit_Chest', undefined, 1.4); G.snd.mogFx(a < .07 ? 'hit' : 'ok'); i++; } else if (pr && e > -.45 || e > win) { G.snd.mogFx('miss'); i++; } }
@@ -230,7 +230,7 @@ export class Mog {
     const S = this.st!, { me } = this, hd = this.r.hard, SETS: [string, string, string, string][] = [['Cargo shorts', 'Linen trousers', 'bold', 'clean'], ['Neon windbreaker', 'Beige cardigan', 'bold', 'clean'], ['Thrifted 70s blazer', 'Brand new hoodie', 'retro', 'clean'], ['Gold chain', 'Grandpa sweater', 'bold', 'retro'], ['White sneakers', 'Platform boots', 'clean', 'retro'], ['Leopard coat', 'Plain tee', 'bold', 'clean']], ASK: Record<string, string> = { clean: 'Keep it clean!', bold: 'Go loud!', retro: 'Old school!' }, per = 3.2 / Math.sqrt(hd), D = per * 3 + .4;
     const picks = [...SETS].sort(() => Math.random() - .5).slice(0, 3).map(q => ({ a: q[0], b: q[1], want: Math.random() < .5 ? q[2] : q[3], ok: '' as 'left' | 'right' | '' })); for (const q of picks) q.ok = SETS.find(z => z[0] === q.a)![2] === q.want ? 'left' : 'right'; let i = 0, sum = 0, el = 0, t0 = .4, said = '';
     this.keyTo.set(-1, .85, .3); this.close(me, .5, { d: 3, to: 2.6, sec: 10, y: -.4 }); this.tap();
-    this.draw = () => { if (i < 3) { const q = picks[i]; S.text(ASK[q.want], S.w / 2, S.h * .22, 40, '#e8c547'); S.text(`\u2190 ${q.a}`, S.w * .3, S.h * .42, 30); S.text(`${q.b} \u2192`, S.w * .7, S.h * .42, 30); S.timer((el - t0) / per); } if (said) S.text(said, S.w / 2, S.h * .55, 34, '#7dffa0'); S.scores(this.lv.y, this.lv.t); };
+    this.draw = () => { if (i < 3) { const q = picks[i]; S.text(ASK[q.want], S.w / 2, S.h * .22, 40, '#e5a823'); S.text(`\u2190 ${q.a}`, S.w * .3, S.h * .42, 30); S.text(`${q.b} \u2192`, S.w * .7, S.h * .42, 30); S.timer((el - t0) / per); } if (said) S.text(said, S.w / 2, S.h * .55, 34, '#7dffa0'); S.scores(this.lv.y, this.lv.t); };
     await this.call(6);
     await this.run(D, (k, dt, t) => {
       el = t; const p = this.tap(); if (i >= 3) return; const q = picks[i];

@@ -1,34 +1,33 @@
-# Contributing to UW Simulator
+# Contributing to SJSU Simulator
 
-Thanks for wanting to help. Bug reports, typo fixes, new jobs, better physics, new hats: all welcome, and you do not need to be a game developer.
+Thanks for wanting to help. Bug reports, typo fixes, landmarks, better physics, new hats: all welcome, and you do not need to be a game developer.
 
-UW Simulator is an unofficial parody. It is not affiliated with or endorsed by the University of Washington.
+SJSU Simulator is an unofficial project. It is not affiliated with or endorsed by San José State University.
+
+The game is being rebuilt around San Jose State University. Read [docs/SJSU_REVAMP_PLAN.md](docs/SJSU_REVAMP_PLAN.md) first. The most useful help right now is work that moves a phase of that plan forward.
 
 ## Ways to help
 
 | You want to | Do this |
 |---|---|
-| Report a bug | [Open a bug report](https://github.com/TheAgencyMGE/uw-simulator/issues/new/choose) |
-| Suggest an idea | [Open a feature request](https://github.com/TheAgencyMGE/uw-simulator/issues/new/choose) first, before writing a lot of code |
+| Report a bug | [Open a bug report](https://github.com/GalenSpooner/sjsusim/issues/new/choose) |
+| Suggest an idea | [Open a feature request](https://github.com/GalenSpooner/sjsusim/issues/new/choose) first, before writing a lot of code |
 | Fix something small | Just open a pull request |
 | Report a security problem | Do it privately: [SECURITY.md](SECURITY.md) |
-| Improve the docs | [docs/GUIDEBOOK.md](docs/GUIDEBOOK.md) and this file are good places to start |
+| Help the revamp | Pick an open item from the plan and say so in an issue first |
 
 ### Good first things to work on
 
-These are small, sit in one or two files and need no knowledge of the rest.
-
-- **Add a burger or a pizza.** The menus are the `menu` lists in [server/kitchen.js](server/kitchen.js).
-- **Write better lines.** Mog rivals are in [src/mog/cast.ts](src/mog/cast.ts), chess players in [src/chess/cast.ts](src/chess/cast.ts), Husk and Bob in [src/pals/lines.ts](src/pals/lines.ts).
-- **Balance the money.** Every price, wage and level is in [src/game/econ.data.ts](src/game/econ.data.ts).
-- **Add a street race.** Courses are lists of points in [server/courses.js](server/courses.js).
-- **Write a test** for [server/pizza.js](server/pizza.js) or [server/barber.js](server/barber.js), using [tests/kitchen.mjs](tests/kitchen.mjs) as the pattern.
+- **Build a campus landmark.** Hand-built models live in `src/world/sjsu.ts`. Pick a building from Phase 2 of the plan and check it against public photos.
+- **Correct map data.** Building heights, footprints, street names and missing places in `public/data/`.
+- **Write better lines.** The people you meet are in [src/game/data.ts](src/game/data.ts).
+- **Add or re-theme a place.** Campus spots and named positions belong in one places file. No UW names or places.
+- **Write a test** for a shared rule in `server/`, using [tests/kitchen.mjs](tests/kitchen.mjs) as the pattern.
 
 Bigger things that would help a lot:
 
 - **Touch controls.** The game needs a keyboard or a controller today.
 - **Translations.** All text is written straight into the code.
-- **Replacing the Block W** on the stadium and landmarks with a made-up mark. It is a trademark and does not belong in an unofficial game.
 - **Relay-only voice chat.** See [Voice chat](#voice-chat) before you start.
 
 ## Set up
@@ -58,7 +57,7 @@ The game reloads when you change `src/`, and the server restarts when you change
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains where everything lives.
 
-You do not need Python. The scripts in `tools/` rebuild the map, models and sounds, and their results are already in `public/`.
+You do not need Python to play or to work on `src/`. The scripts in `tools/` rebuild the world data, models and sounds, and their results are already in `public/`.
 
 ## Make a change
 
@@ -83,6 +82,7 @@ npm test
 - **Rules of shared games go in `server/`**, as plain JavaScript with no imports from `src/`. The server runs them online and the browser runs the same file when you play alone.
 - **Never trust the client.** Every message a player sends is checked in [server/validate.js](server/validate.js) and limited in [server/sockets.js](server/sockets.js).
 - **Watch the frame rate.** The target is a laptop with integrated graphics. Do not create objects every frame, and reuse geometry and materials.
+- **Keep San Jose real.** New places and activities use real campus or downtown locations from the data, not UW places or invented stand-ins.
 
 ## Content rules
 
@@ -90,7 +90,8 @@ npm test
 - No guns aimed at students, no blood or gore, and no deaths as the joke.
 - Nothing that targets or humiliates real people. Invent someone instead.
 - Businesses and brands are parodies with their own names. Do not use real logos.
-- Do not add University of Washington logos, seals, the Block W or official mascot art, and do not suggest that the university endorses the game.
+- Do not add San José State University logos, seals, the Spartan helmet mark or official mascot art, and do not suggest that the university endorses the game.
+- Do not add UW names, places or assets. The revamp removes them.
 
 A pull request can be turned down for breaking these even if the code works.
 
@@ -98,6 +99,7 @@ A pull request can be turned down for breaking these even if the code works.
 
 - You must have the right to share the file. CC0 and CC BY are easy. No "non-commercial" or "no derivatives" licenses, and nothing taken from another game.
 - Record the source, author and license in `docs/assets.json`, `docs/sounds.json` or `tools/models.json`, then run `python tools/build_credits.py` so it appears on the Credits page.
+- Map, elevation and aerial data must come from sources listed in [NOTICE.md](NOTICE.md) (OpenStreetMap, USGS public-domain data).
 - Keep files small. Everything in `public/` is downloaded by players.
 
 ## Never commit secrets

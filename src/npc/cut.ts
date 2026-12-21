@@ -7,7 +7,7 @@ import type { Person } from './chars';
 export const COLS = 32, ROWS = 15, SIDE = 6, CELLS = COLS * ROWS;
 /** The lengths a spot can have, from shaved to never cut. */
 export const LEN = [0, .0015, .003, .006, .009, .013, .018, .025, .035, .05, .07, .1, .14, .2, .3, .6], UNCUT = 15;
-export const DYES = ['', '#4b2e83', '#e8c547', '#d81f3c', '#1f6fe0', '#1fae5a', '#ff6fb5', '#f4f1e6', '#17151a', '#ff7a1a', '#16c7c7', '#a86bff', '#7a4a24', '#f2e27a', '#9aa0a8', '#c8ff2e'];
+export const DYES = ['', '#0055a2', '#e5a823', '#d81f3c', '#1f6fe0', '#1fae5a', '#ff6fb5', '#f4f1e6', '#17151a', '#ff7a1a', '#16c7c7', '#a86bff', '#7a4a24', '#f2e27a', '#9aa0a8', '#c8ff2e'];
 export const DYE_NAMES = ['natural', 'purple', 'gold', 'red', 'blue', 'green', 'pink', 'bleached', 'black', 'orange', 'teal', 'lavender', 'brown', 'blonde', 'silver', 'tennis ball green'];
 /** One byte per spot: length in the low four bits, dye in the high four. */
 export type Cut = Uint8Array;

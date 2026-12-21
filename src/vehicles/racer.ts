@@ -6,7 +6,7 @@ const V2 = THREE.Vector2;
 let made: THREE.Group | undefined;
 /** The helmet, centred on the skull and looking along +z. One set of shapes is shared by every head. */
 function helmet() {
-  if (made) return made.clone(); const g = made = new THREE.Group(), shell = new THREE.MeshPhysicalMaterial({ color: '#f3f3f0', roughness: .28, clearcoat: 1, clearcoatRoughness: .08 }), glass = new THREE.MeshPhysicalMaterial({ color: '#0a0b10', roughness: .06, metalness: .4, clearcoat: 1, envMapIntensity: 1.6 }), dark = new THREE.MeshStandardMaterial({ color: '#1b1c20', roughness: .7 }), purple = new THREE.MeshStandardMaterial({ color: '#4b2e83', roughness: .4 });
+  if (made) return made.clone(); const g = made = new THREE.Group(), shell = new THREE.MeshPhysicalMaterial({ color: '#f3f3f0', roughness: .28, clearcoat: 1, clearcoatRoughness: .08 }), glass = new THREE.MeshPhysicalMaterial({ color: '#0a0b10', roughness: .06, metalness: .4, clearcoat: 1, envMapIntensity: 1.6 }), dark = new THREE.MeshStandardMaterial({ color: '#1b1c20', roughness: .7 }), purple = new THREE.MeshStandardMaterial({ color: '#0055a2', roughness: .4 });
   const add = (q: THREE.BufferGeometry, m: THREE.Material) => { const e = new THREE.Mesh(q, m); e.castShadow = true; g.add(e); return e; };
   // the shell is turned from a profile: open at the neck, widest at the ears, drawn out towards the chin
   const pts = [[.088, -.148], [.104, -.14], [.117, -.105], [.126, -.05], [.129, .005], [.126, .05], [.113, .092], [.09, .124], [.058, .145], [.024, .155], [0, .157]].map(([x, y]) => new V2(x, y)), s = new THREE.LatheGeometry(new THREE.SplineCurve(pts).getPoints(36), 48), p = s.attributes.position;

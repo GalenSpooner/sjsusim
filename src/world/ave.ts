@@ -123,7 +123,7 @@ export class Dresser {
   }
   /** University Book Store: brick piers under a wide white canopy with a purple edge, display windows behind. */
   private books(b: BData) {
-    const f = longest(b, 'W'), y = this.gy(f), n = 9, pu = rgb('#4b2e83'), br: V3 = [150, 132, 118], bay = f.L / n; this.bx(f, 0, .08, y - 1.8, f.L, 6.1, .16, 'panel', [58, 56, 60]);
+    const f = longest(b, 'W'), y = this.gy(f), n = 9, pu = rgb('#0055a2'), br: V3 = [150, 132, 118], bay = f.L / n; this.bx(f, 0, .08, y - 1.8, f.L, 6.1, .16, 'panel', [58, 56, 60]);
     for (let i = 0; i < n; i++) {
       const s = (i + .5) * bay - f.L / 2, w = bay - .9, g0 = this.gy(f, s), door = i === 4; for (let k = 0; k < 3; k++) { const c = s + (k - 1) * w / 3; this.win(f, c, .18, g0 + (door ? 0 : .45), w / 3, door ? 2.6 : 2.75, door ? 1 : 3, door ? [150, 150, 148] : PANE); this.bx(f, c - w / 6, .2, g0, .07, 3.2, .08, 'metal', [190, 190, 188]); }
       if (door) this.bx(f, s, .9, g0 - 1, w, 1.02, 1.8, 'concrete', [150, 130, 112]); else { this.bx(f, s, .2, g0 + .5, w, .5, .03, 'plaster', i % 2 ? pu : rgb('#d9b23a')); this.bx(f, s, .25, g0 - 1.2, w, 1.62, .3, 'brick', br); }

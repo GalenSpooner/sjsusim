@@ -32,7 +32,7 @@ export function createServer(over = {}) {
   return { app, server, io, lobby, cfg };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { server, io, lobby, cfg } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`UW Simulator on http://localhost:${cfg.port} · ${cfg.hardCap} players per campus, ${cfg.maxServers} campuses`));
+  const { server, io, lobby, cfg } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`SJSU Simulator on http://localhost:${cfg.port} · ${cfg.hardCap} players per campus, ${cfg.maxServers} campuses`));
   let off = false; const stop = () => { if (off) return; off = true; io.emit('bye', { why: 'restart' }); lobby.close(); setTimeout(() => { io.close(); server.close(() => process.exit(0)); }, 300); setTimeout(() => process.exit(0), 4000).unref(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop); process.on('unhandledRejection', e => console.error('unhandled rejection', e));
 }

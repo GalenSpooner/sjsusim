@@ -18,7 +18,7 @@ export const LAP = .16;
 /** Doorways on the kerb side: centre x, z. */
 export const DOORS: [number, number][] = [[-1, 4.65], [-1, 0]];
 const GAPS: [number, number][] = [[4.1, 5.2], [-.62, .62]];
-const PURPLE = '#4b2e83', DEEP = '#33205c', GOLD = '#e8c547', INK = '#101116';
+const PURPLE = '#0055a2', DEEP = '#33205c', GOLD = '#e5a823', INK = '#101116';
 
 /* ---------- the painted atlas ---------- */
 const AW = 2048, AH = 2560, PX = AW / LEN;
@@ -90,7 +90,7 @@ function atlas() {
   }
   { // one door leaf: rubber edge, slim frame, tall glass
     const [x, y, w, h] = A.door; g.fillStyle = '#15161a'; g.fillRect(x, y, w, h); g.strokeStyle = '#4c4f58'; g.lineWidth = 3; g.strokeRect(x + 5, y + 4, w - 10, h - 8); g.save(); g.globalCompositeOperation = 'destination-out'; rr(x + 14, y + 7, w - 28, h - 20, 6); g.fill(); g.restore(); }
-  { const [x, y, w, h] = A.cloth; g.fillStyle = '#3b2a78'; g.fillRect(x, y, w, h); const C = ['#5b45a8', '#e8c547', '#8a78cf', '#2a1d58']; for (let k = 0; k < 90; k++) { const a = (k * 37) % w, b = (k * 61) % h; g.fillStyle = C[k % 4]; g.save(); g.translate(x + a, y + b); g.rotate(k); g.fillRect(-4, -1.5, 8, 3); g.restore(); } }
+  { const [x, y, w, h] = A.cloth; g.fillStyle = '#3b2a78'; g.fillRect(x, y, w, h); const C = ['#5b45a8', '#e5a823', '#8a78cf', '#2a1d58']; for (let k = 0; k < 90; k++) { const a = (k * 37) % w, b = (k * 61) % h; g.fillStyle = C[k % 4]; g.save(); g.translate(x + a, y + b); g.rotate(k); g.fillRect(-4, -1.5, 8, 3); g.restore(); } }
   { const [x, y, w, h] = A.floor; g.fillStyle = '#55575f'; g.fillRect(x, y, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = k % 3 ? '#6b6d76' : '#3f4148'; g.fillRect(x + (k * 71) % w, y + (k * 43) % h, 2, 2); } }
   { const [x, y, w, h] = A.white; g.fillStyle = '#f3f1ea'; g.fillRect(x, y, w, h); }
   { const [x, y, w, h] = A.grille; g.fillStyle = '#c9c8c2'; g.fillRect(x, y, w, h); g.fillStyle = '#3a3c42'; for (let k = 6; k < h; k += 10) g.fillRect(x + 8, y + k, w - 16, 5); }
@@ -198,7 +198,7 @@ export function busMaker(): () => BusView {
   // cabin: lights, seats, rails, straps, stop cord
   for (const s of [-1, 1]) for (let z = -4.6; z < 4; z += 1.5) n.box('led', .16, .02, 1.3, s * .62, 3.035, z, '#fff', .005); for (const [x, z] of SEATS) seat(n, x, z);
   for (const [z, l, r] of [[2.1, 1, 1], [1.3, 1, 1], [.5, 1, 0], [-.3, 1, 0], [-1.35, 1, 1], [-2.15, 1, 1], [-4.5, 1, 1]]) for (const s of [l ? 1 : 0, r ? -1 : 0]) if (s) { n.tube('metal', [[s * .4, FLOOR + .98, z - .27], [s * .38, FLOOR + 1.12, z - .27], [s * .34, FLOOR + 1.4, z - .24], [s * .34, 3, z - .24]], .017, '#f0c419'); for (const x of [.57, 1]) n.box('solidIn', .05, .37, .05, s * x, FLOOR + .19, z, '#55575f', .01); }
-  for (const s of [-1, 1]) { n.tube('metal', [[s * .46, 2.35 + FLOOR, -5], [s * .46, 2.35 + FLOOR, 3.7]], .016, '#f0c419'); for (let z = -4.2; z < 3.6; z += .72) { n.box('solidIn', .03, .2, .008, s * .46, 2.22 + FLOOR, z, '#1c1d21', .003); const g = new THREE.TorusGeometry(.05, .011, 6, 14); g.translate(s * .46, 2.08 + FLOOR, z); n.put('solidIn', g, '#e8c547'); } n.tube('solidIn', [[s * 1.18, 2.53, -5.2], [s * 1.18, 2.51, -2], [s * 1.18, 2.53, s > 0 ? 4 : -.8]], .006, '#f4d23a', 4); }
+  for (const s of [-1, 1]) { n.tube('metal', [[s * .46, 2.35 + FLOOR, -5], [s * .46, 2.35 + FLOOR, 3.7]], .016, '#f0c419'); for (let z = -4.2; z < 3.6; z += .72) { n.box('solidIn', .03, .2, .008, s * .46, 2.22 + FLOOR, z, '#1c1d21', .003); const g = new THREE.TorusGeometry(.05, .011, 6, 14); g.translate(s * .46, 2.08 + FLOOR, z); n.put('solidIn', g, '#e5a823'); } n.tube('solidIn', [[s * 1.18, 2.53, -5.2], [s * 1.18, 2.51, -2], [s * 1.18, 2.53, s > 0 ? 4 : -.8]], .006, '#f4d23a', 4); }
   for (const z of [-.72, .72, 3.95]) { n.tube('metal', [[-.78, FLOOR, z], [-.78, 3.02, z]], .018, '#f0c419'); n.box('solidIn', .46, .72, .03, -1, FLOOR + .5, z, '#b9bac0', .012); n.box('glass', .46, .6, .015, -1, FLOOR + 1.2, z, '#fff', 0); n.box('solidIn', .07, .1, .05, -.78, FLOOR + 1.25, z + .03, '#c3201a', .015); }
   // cab: dash, wheel, seat, half door, fare reader
   n.box('solidIn', 2.28, .62, .4, 0, FLOOR + .52, 5.62, '#23252b', .08, -.12); n.box('solidIn', .62, .16, .2, .68, FLOOR + .92, 5.5, '#17181c', .05, -.5); n.box('led', .42, .1, .01, .68, FLOOR + .955, 5.405, '#fff', .004, -.5); { const g = new THREE.TorusGeometry(.225, .018, 8, 28); g.rotateX(Math.PI / 2 - .55); g.translate(.68, FLOOR + .95, 5.22); n.put('solidIn', g, '#0f1013'); const h = new THREE.CylinderGeometry(.05, .07, .05, 14); h.rotateX(-.55); h.translate(.68, FLOOR + .94, 5.22); n.put('solidIn', h, '#26282e'); for (const a of [0, 2.1, 4.2]) { const q = new THREE.BoxGeometry(.018, .012, .2); q.translate(0, 0, .11); q.rotateY(a); q.rotateX(-.55); q.translate(.68, FLOOR + .945, 5.22); n.put('solidIn', q, '#0f1013'); } n.tube('solidIn', [[.68, FLOOR + .94, 5.22], [.68, FLOOR + .5, 5.45]], .035, '#17181c'); }

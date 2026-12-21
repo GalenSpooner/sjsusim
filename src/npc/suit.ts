@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Person } from './chars';
 
 export type Wear = 'husky' | 'rocket' | 'duck' | 'finger' | 'hoodie' | 'ricks' | 'chef';
-const V = THREE.Vector3, GREY = '#8b919c', WHITE = '#f4f1ea', DARK = '#3b3f49', PURPLE = '#4b2e83', GOLD = '#e8c547';
+const V = THREE.Vector3, GREY = '#8b919c', WHITE = '#f4f1ea', DARK = '#3b3f49', PURPLE = '#0055a2', GOLD = '#e5a823';
 let furT: THREE.CanvasTexture | undefined; const ms = new Map<string, THREE.MeshStandardMaterial>();
 /** Short strands of light and dark, so the suit reads as plush and not plastic. */
 function fur() { if (furT) return furT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const k = 190 + Math.random() * 65; g.strokeStyle = `rgba(${k},${k},${k},.6)`; g.lineWidth = 1 + Math.random(); const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 5 - 2.5, y + 5 + Math.random() * 6); g.stroke(); } furT = new THREE.CanvasTexture(c); furT.colorSpace = THREE.SRGBColorSpace; furT.wrapS = furT.wrapT = THREE.RepeatWrapping; furT.repeat.set(3, 3); return furT; }
@@ -62,7 +62,7 @@ export function wear(p: Person, kind: Wear): () => void {
     }
     if (kind === 'rocket') {
       // the flying suit: plates over the plush, a light in the chest and in both palms, jets on the boots and back
-      const pu = metal('#4b2e83'), go = metal('#e3b63a', .22, .9), st = metal('#3c4148', .4, .7), cst = s1.clone().lerp(s3, .75).add(new V(0, .03, .012)), T = (bone: string, R: number, r: number, m: THREE.Material, p: THREE.Vector3, rot = new THREE.Euler()) => put(bone, new THREE.TorusGeometry(R, r, 10, 30), m, p, rot);
+      const pu = metal('#0055a2'), go = metal('#e3b63a', .22, .9), st = metal('#3c4148', .4, .7), cst = s1.clone().lerp(s3, .75).add(new V(0, .03, .012)), T = (bone: string, R: number, r: number, m: THREE.Material, p: THREE.Vector3, rot = new THREE.Euler()) => put(bone, new THREE.TorusGeometry(R, r, 10, 30), m, p, rot);
       put('spine_02', new THREE.SphereGeometry(.262, 30, 16, Math.PI / 2 - .95, 1.9, .62, 1.0), pu, cst, undefined, new V(1.03, 1.1, .9)); const c = cst.clone().add(new V(0, .055, .232)); T('spine_02', .068, .014, go, c); put('spine_02', new THREE.CylinderGeometry(.06, .06, .02, 30), CORE, c.clone().add(new V(0, 0, .004)), new THREE.Euler(Math.PI / 2, 0, 0));
       for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; put('spine_02', new THREE.BoxGeometry(.012, .046, .012), st, c.clone().add(new V(Math.sin(a) * .036, Math.cos(a) * .036, .016)), new THREE.Euler(0, 0, -a)); }
       for (const q of [-1, 1]) { put('spine_02', new RoundedBoxGeometry(.018, .19, .02, 3, .008), go, cst.clone().add(new V(q * .105, -.06, .222)), new THREE.Euler(.06, q * .42, q * -.3)); put('spine_03', new THREE.CapsuleGeometry(.062, .2, 6, 16), pu, cst.clone().add(new V(q * .098, .03, -.262)), new THREE.Euler(.1, 0, q * .12)); T('spine_03', .062, .012, go, cst.clone().add(new V(q * .105, -.03, -.256)), new THREE.Euler(Math.PI / 2, 0, 0)); put('spine_03', new THREE.CylinderGeometry(.036, .056, .06, 18), st, cst.clone().add(new V(q * .118, -.17, -.25))); put('spine_03', new THREE.CylinderGeometry(.04, .04, .006, 18), CORE, cst.clone().add(new V(q * .118, -.203, -.25))); }

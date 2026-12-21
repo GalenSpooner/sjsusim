@@ -16,7 +16,7 @@ const V3 = THREE.Vector3, SPEED = 9, ACC = 1.5, DWELL = 12, BUSES = 2;
 const CORNERS: [number, number][] = [[-658, -34.5], [-657.8, -362.6], [-481.3, -361.9], [-481.9, -32.8]], SIDES: [number, number][] = [[4.45, 2.9], [7.1, 5.2], [7.1, 5.2], [4.45, 2.9]];
 const STOPS: [string, number, number][] = [['Brooklyn & 43rd', -656, -166], ['The Ave & 45th', -588, -357], ['15th & 43rd', -487, -151], ['The Ave & 42nd', -552, -37]];
 /** Who is at the wheel and who rides along: made when the player comes near, hidden when far. Riders keep off the first free seats. */
-const DRIVERS: Look[] = [{ shape: 'm1', outfit: 1, hair: 1, skin: 2, hairTint: '#85858c', tint: '#4b2e83', pant: '#1d1f26', h: 1 }, { shape: 'f1', outfit: 1, hair: 2, skin: 4, hairTint: '#3a2e29', tint: '#4b2e83', pant: '#1d1f26', h: .98 }];
+const DRIVERS: Look[] = [{ shape: 'm1', outfit: 1, hair: 1, skin: 2, hairTint: '#85858c', tint: '#0055a2', pant: '#1d1f26', h: 1 }, { shape: 'f1', outfit: 1, hair: 2, skin: 4, hairTint: '#3a2e29', tint: '#0055a2', pant: '#1d1f26', h: .98 }];
 const RIDERS: [Look, number][][] = [[[{ shape: 'f0', outfit: 0, hair: 4, skin: 3, hairTint: '#3a2e29', tint: '#c9e0cf', h: .97 }, 11], [{ shape: 'm0', outfit: 2, hair: 2, skin: 1, hairTint: '#8f6640', tint: '#ffe9c9', h: 1 }, 17]], [[{ shape: 'm0', outfit: 0, hair: 3, skin: 4, hairTint: '#3a2e29', tint: '#d8c9ff', h: 1.02 }, 9], [{ shape: 'f0', outfit: 3, hair: 1, skin: 2, hairTint: '#6b4a2e', tint: '#cfd8e0', h: .98 }, 20]]];
 
 interface Leg { from: number; to: number; t0: number; T: number }

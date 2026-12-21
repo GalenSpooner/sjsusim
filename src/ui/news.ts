@@ -1,26 +1,18 @@
-/** What the home screen says is new. Pictures are in public/news. */
+/** What the home screen says is new. */
 import { btn, h } from './dom';
 
-const NEWS: [string, string, string][] = [
-  ['jobs', 'Campus jobs', 'Real shop fronts on the Ave. Get paid, level up, unlock better shifts.'],
-  ['kitchens', 'Co-op kitchens', 'Burgers and pizza with up to four cooks in one kitchen.'],
-  ['shifts', 'Odd shifts', 'Mascot, dentist to a giant, goose talks, space pizza and more.'],
-  ['barber', 'Husky Cuts', 'Cut and color hair, strand by strand, for tips.'],
-  ['football', 'Football', 'Full games at the stadium. Friends can take positions.'],
-  ['race', 'Street races', 'Four courses with drifting, items and jumps.'],
-  ['pizza', 'Pizza runs', 'Throw pizzas from the car, or from its roof.'],
-  ['buses', 'Buses', 'They stop at the stops. Ride them across town.'],
-  ['rides', 'Silly rides', 'Couch, hot dog and swan.'],
-  ['carry', 'Pick up and throw', 'People, bins, pizza. Nobody gets hurt.'],
-  ['pets', 'Pets', 'Adopt one, teach it tricks, bring it along.'],
-  ['security', 'Campus security', 'Cause trouble and they come looking.'],
-  ['statue', 'Your statue', 'Earn enough and the Quad remembers you.'],
+const NEWS: [string, string][] = [
+  ['Welcome to San José State', 'A walkable campus and downtown San Jose, built from real map, elevation and aerial data.'],
+  ['Tower Hall', 'The clock tower is the landmark of the title screen. Look for it from Tower Lawn.'],
+  ['Spartan blue and gold', 'New colors, new names, and a city map in the phone.'],
+  ['Spartan Tour', 'Real campus landmarks with short facts, and a stamp on your phone for each visit. This is rolling out as the revamp lands.'],
+  ['Old modes', 'UW-era modes are being removed. The ones that remain are marked in the changelog.'],
 ];
 
 export function news(): HTMLElement {
   const a = h('aside', 'news'), list = h('ul'); a.setAttribute('aria-label', 'What is new'); list.tabIndex = 0;
-  for (const [id, name, text] of NEWS) { const li = h('li'), i = h('img'); i.src = `${import.meta.env.BASE_URL}news/${id}.webp`; i.alt = ''; i.width = 480; i.height = 270; i.loading = 'lazy'; li.append(i, h('b', '', name), h('span', '', text)); list.append(li); }
-  list.append(h('li', 'fix', 'Also: car steering fixed, cars no longer drive through each other, gamepads work in job shifts, smoother crowds.'));
+  for (const [name, text] of NEWS) { const li = h('li'); li.append(h('b', '', name), h('span', '', text)); list.append(li); }
+  list.append(h('li', 'fix', 'Work in progress: more landmarks, street furniture, and San Jose activities are on the way. See docs/SJSU_REVAMP_PLAN.md.'));
   const head = h('div'), fold = btn('Hide', () => { const off = a.classList.toggle('off'); fold.textContent = off ? 'Show' : 'Hide'; fold.setAttribute('aria-expanded', String(!off)); }, ''); fold.setAttribute('aria-expanded', 'true');
   head.append(h('h2', '', 'What’s new'), fold); a.append(head, list); return a;
 }

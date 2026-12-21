@@ -9,7 +9,7 @@ import { CARS, PAINT } from '../vehicles/models';
 import { fmt } from './trials';
 import type { Prompt } from './game';
 
-const YELLOW = '#e8c547', ME = 'me', NONE = (): RaceState => ({ phase: 'idle', course: 'lemon', startAt: 0, endAt: 0, racers: [], items: { off: [], bricks: [] }, boards: {} });
+const YELLOW = '#e5a823', ME = 'me', NONE = (): RaceState => ({ phase: 'idle', course: 'lemon', startAt: 0, endAt: 0, racers: [], items: { off: [], bricks: [] }, boards: {} });
 export const clockText = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor(ms / 100) % 10}`;
 export const place = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`;
 
@@ -98,7 +98,7 @@ export class Races {
   private gantry(g: THREE.Group, text: string, wide: number) {
     const yellow = new THREE.MeshStandardMaterial({ color: YELLOW, roughness: .5, emissive: YELLOW, emissiveIntensity: .25 }), post = new THREE.CylinderGeometry(.07, .07, 3.4, 10);
     for (const x of [-2.1 * wide, 2.1 * wide]) { const p = new THREE.Mesh(post, yellow); p.position.set(x, 1.7, 0); g.add(p); }
-    const c = document.createElement('canvas'); c.width = 512; c.height = 64; const q = c.getContext('2d')!; q.fillStyle = YELLOW; q.fillRect(0, 0, 512, 64); q.fillStyle = '#1b1133';
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64; const q = c.getContext('2d')!; q.fillStyle = YELLOW; q.fillRect(0, 0, 512, 64); q.fillStyle = '#0a1930';
     if (text) { q.font = '800 44px "Bricolage Grotesque Variable",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, 256, 35); } else for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) q.fillRect(i * 32, j * 32, 32, 32);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const face = new THREE.MeshBasicMaterial({ map: tex });
     const b = new THREE.Mesh(new THREE.BoxGeometry(4.2 * wide + .14, .55, .08), [yellow, yellow, yellow, yellow, face, face]); b.position.y = 3.3; g.add(b);

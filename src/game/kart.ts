@@ -8,9 +8,9 @@ import { GOOSE_MS, SPIN_MS, type Course, type Item, type ItemEvent, type ItemSta
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 const ICON: Record<Item, string> = {
-  boost: '<path d="M12 34 24 22l12 12M12 24 24 12l12 12" fill="none" stroke="#e8c547" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+  boost: '<path d="M12 34 24 22l12 12M12 24 24 12l12 12" fill="none" stroke="#e5a823" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
   brick: '<path d="M6 20 30 12l12 7v12L18 40 6 32z" fill="#b5523a"/><path d="M6 20l12 7 24-8M18 27v13" stroke="#7a3022" stroke-width="2" fill="none"/><path d="M31 5c3 4 4 5 4 7a4 4 0 0 1-8 0c0-2 2-4 4-7z" fill="#8fd0ff"/>',
-  goose: '<path d="M8 34c2-8 10-12 18-10 2-5 1-9 3-13 2-4 8-4 9 0l5 2-5 2c-1 5-1 9-2 13-1 8-8 12-16 12C14 40 9 38 8 34z" fill="#fff"/><path d="M29 11c2-4 8-4 9 0l-1 6c-3 1-6 0-8-2z" fill="#1b1133"/>',
+  goose: '<path d="M8 34c2-8 10-12 18-10 2-5 1-9 3-13 2-4 8-4 9 0l5 2-5 2c-1 5-1 9-2 13-1 8-8 12-16 12C14 40 9 38 8 34z" fill="#fff"/><path d="M29 11c2-4 8-4 9 0l-1 6c-3 1-6 0-8-2z" fill="#0a1930"/>',
 };
 export const ITEM_NAME: Record<Item, string> = { boost: 'Boost', brick: 'Wet brick', goose: 'Homing goose' };
 /** Where a racer is drawn right now, and who they are to the player. */
@@ -90,14 +90,14 @@ let boxG: THREE.BufferGeometry | undefined, boxM: THREE.Material[] | undefined;
 /** A see-through crate with a paw on every side. */
 function box() {
   boxG ??= new THREE.BoxGeometry(.92, .92, .92); boxM ??= (() => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d')!; x.fillStyle = 'rgba(75,46,131,.55)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#e8c547'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(64, 80, 21, 17, 0, 0, 7); x.fill(); for (const [a, b] of [[37, 58], [54, 42], [75, 42], [92, 58]]) { x.beginPath(); x.ellipse(a, b, 8.500, 11, 0, 0, 7); x.fill(); }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d')!; x.fillStyle = 'rgba(75,46,131,.55)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#e5a823'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(64, 80, 21, 17, 0, 0, 7); x.fill(); for (const [a, b] of [[37, 58], [54, 42], [75, 42], [92, 58]]) { x.beginPath(); x.ellipse(a, b, 8.500, 11, 0, 0, 7); x.fill(); }
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return [new THREE.MeshStandardMaterial({ map: tx, transparent: true, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: .45, roughness: .25, depthWrite: false })];
   })();
   const g = new THREE.Group(), m = new THREE.Mesh(boxG, boxM[0]); m.rotation.set(.5, 0, .5); m.userData.shared = true; g.add(m); return g;
 }
 /** Plywood on a frame, painted with chevrons pointing up it. Its low edge is at -l/2. */
 function wedge(r: Ramp) {
-  const g = new THREE.Group(), w = r.w / 2, l = r.l / 2, cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const x = cv.getContext('2d')!; x.fillStyle = '#b98a55'; x.fillRect(0, 0, 128, 256); x.strokeStyle = 'rgba(80,50,25,.35)'; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, i * 64); x.lineTo(128, i * 64); x.stroke(); } x.strokeStyle = '#4b2e83'; x.lineWidth = 20; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(20, 84 + i * 72); x.lineTo(64, 40 + i * 72); x.lineTo(108, 84 + i * 72); x.stroke(); }
+  const g = new THREE.Group(), w = r.w / 2, l = r.l / 2, cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const x = cv.getContext('2d')!; x.fillStyle = '#b98a55'; x.fillRect(0, 0, 128, 256); x.strokeStyle = 'rgba(80,50,25,.35)'; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, i * 64); x.lineTo(128, i * 64); x.stroke(); } x.strokeStyle = '#0055a2'; x.lineWidth = 20; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(20, 84 + i * 72); x.lineTo(64, 40 + i * 72); x.lineTo(108, 84 + i * 72); x.stroke(); }
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const top = new THREE.BufferGeometry(), len = Math.hypot(r.l, r.h); void len;
   top.setAttribute('position', new THREE.Float32BufferAttribute([w, .02, -l, -w, .02, -l, -w, r.h, l, w, r.h, l], 3)); top.setAttribute('uv', new THREE.Float32BufferAttribute([1, 0, 0, 0, 0, 1, 1, 1], 2)); top.setIndex([0, 1, 2, 0, 2, 3]); top.computeVertexNormals();
   const t = new THREE.Mesh(top, new THREE.MeshStandardMaterial({ map: tx, roughness: .8, side: THREE.DoubleSide })); t.castShadow = t.receiveShadow = true; g.add(t);

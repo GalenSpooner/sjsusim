@@ -10,7 +10,7 @@ import { loadBaked, loadModel } from '../core/assets';
 import { BOXES, COLORS, MAX_MS, Royale, SITES, busAt, lightsPress, rng, slideMoves, type Plan, type RoyaleState, type Sab } from '../../server/royale.js';
 import type { Prompt } from './game';
 
-const PURPLE = '#4b2e83', GOLD = '#e8c547', ME = 'me', BOTS = 30, SENSE_CD = 20, LOBBY_PRACTICE = 10000;
+const PURPLE = '#0055a2', GOLD = '#e5a823', ME = 'me', BOTS = 30, SENSE_CD = 20, LOBBY_PRACTICE = 10000;
 /** What the title screen asked for: a practice match or an online one. Read once the campus has loaded. */
 export const ROY = { want: '' as '' | 'practice' | 'online' };
 const NAMES = ['Kevin from Calc', 'Quad Goblin', 'Purple Reign', 'Fountain Diver', 'Sir Naps-a-Lot', 'Library Ghost', 'Lab Coat Larry', 'Rainy Ricardo', 'Bus Stop Bea', 'Teriyaki Tom', 'Midterm Mo', 'Office Hours Olga', 'The Intern', 'Big Backpack Ben', 'Geese Whisperer', 'Hoodie Hana', 'Late Lucy', 'Seminar Sam', 'Cold Brew Cass', 'Dawg Pound Dee', 'Group Project Gil', 'Syllabus Sid', 'Fern Gully Fay', 'Scooter Scott', 'Snack Run Sal', 'Wifi Wanda', 'Elevator Eli', 'Pop Quiz Pat', 'Reading Room Rex', 'Overcast Oscar'];
@@ -234,7 +234,7 @@ export class UWRoyale {
   /** Husky Sense: how warm the next stone (or the vault) is. */
   private sense() {
     if (this.senseT > 0) { G.ui.toast(`Sense: ${Math.ceil(this.senseT)} s`); return; } this.senseT = SENSE_CD; const t = this.target(), p = G.player.p, d = Math.hypot(t.x - p.x, t.z - p.z); G.snd.roy('ping');
-    const w = d < 25 ? ['Burning hot', 'Right here'] : d < 60 ? ['Hot', 'Very close now.'] : d < 130 ? ['Warm', 'Close'] : d < 260 ? ['Cool', 'Far'] : ['Freezing', 'Very far']; G.ui.banner(`Husky Sense: ${w[0]}`, w[1]); this.ring(p.x, p.z, d < 60 ? '#ff6a3d' : d < 130 ? '#e8c547' : '#e8c547');
+    const w = d < 25 ? ['Burning hot', 'Right here'] : d < 60 ? ['Hot', 'Very close now.'] : d < 130 ? ['Warm', 'Close'] : d < 260 ? ['Cool', 'Far'] : ['Freezing', 'Very far']; G.ui.banner(`Husky Sense: ${w[0]}`, w[1]); this.ring(p.x, p.z, d < 60 ? '#ff6a3d' : d < 130 ? '#e5a823' : '#e5a823');
   }
   /** The search circle that shows up when a step takes too long, so the token can always be found. */
   get circle(): { x: number; z: number; r: number } | null {
@@ -277,7 +277,7 @@ export class UWRoyale {
   private puzzle(kind: string, ok: () => void) {
     const P = this.plan!, ui = G.ui, el = ui.modal('roy', undefined, { esc: () => ui.close() }); el.classList.add('clear'); const d = h('div', 'dlg roypz'), msg = h('p', 'pm'), done = () => { G.snd.ui('found'); msg.textContent = 'Solved.'; setTimeout(() => { if (d.isConnected) { ui.close(); ok(); } }, 600); };
     if (kind === 'simon') {
-      const C = ['#f4f2ee', '#e8c547', '#4b2e83', '#b9a5e3'], F = [330, 392, 494, 587], pads = C.map((c, i) => { const b = btn('', () => press(i), 'pad'); b.style.background = c; b.ariaLabel = ['blue', 'gold', 'purple', 'green'][i]; return b; }), grid = h('div', 'simon'); grid.append(...pads); let round = 3, at = 0, busy = true;
+      const C = ['#f4f2ee', '#e5a823', '#0055a2', '#b9a5e3'], F = [330, 392, 494, 587], pads = C.map((c, i) => { const b = btn('', () => press(i), 'pad'); b.style.background = c; b.ariaLabel = ['blue', 'gold', 'purple', 'green'][i]; return b; }), grid = h('div', 'simon'); grid.append(...pads); let round = 3, at = 0, busy = true;
       const flash = (i: number) => { pads[i].classList.add('lit'); G.snd.roy('note', F[i]); setTimeout(() => pads[i].classList.remove('lit'), 320); }, show = () => { busy = true; at = 0; msg.textContent = `Watch. ${round} notes.`; P.simon.slice(0, round).forEach((q, k) => setTimeout(() => { if (d.isConnected) flash(q); }, 700 + k * 520)); setTimeout(() => { busy = false; msg.textContent = 'Your turn.'; }, 700 + round * 520); };
       const press = (i: number) => { if (busy) return; flash(i); if (i !== P.simon[at]) { G.snd.roy('buzz'); msg.textContent = 'Wrong note'; round = 3; setTimeout(show, 900); return; } if (++at === round) { if (round === P.simon.length) { busy = true; done(); return; } round++; setTimeout(show, 600); } };
       d.append(h('h2', '', 'The humming stone'), h('p', '', 'Repeat the tune'), grid, msg); setTimeout(show, 300);
@@ -326,7 +326,7 @@ export class UWRoyale {
   }
   private slip() { const P = G.player; this.stun = 1.8; P.v.set(0, 0, 0); P.emote('Hit_Knockback', 1.8); P.shake = .4; G.snd.foot('land', 1.4); G.ui.toast('Banana peel', 'warn'); }
   private glitterOn(sec: number) {
-    this.glitter = sec; const g = this.fx.querySelector('.glit') ?? this.fx.appendChild(h('div', 'glit')); g.replaceChildren(); for (let i = 0; i < 160; i++) { const s = h('i'); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.background = ['#e8c547', '#ff7ad9', '#7af0ff', '#b07cf0', '#ffffff'][i % 5]; s.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's'; const z = 6 + Math.random() * 22; s.style.width = s.style.height = z + 'px'; g.append(s); }
+    this.glitter = sec; const g = this.fx.querySelector('.glit') ?? this.fx.appendChild(h('div', 'glit')); g.replaceChildren(); for (let i = 0; i < 160; i++) { const s = h('i'); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.background = ['#e5a823', '#ff7ad9', '#7af0ff', '#b07cf0', '#ffffff'][i % 5]; s.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's'; const z = 6 + Math.random() * 22; s.style.width = s.style.height = z + 'px'; g.append(s); }
   }
   private emails() {
     G.input.unlock(); const L = [...MAILS].sort(() => Math.random() - .5).slice(0, 5); L.forEach(([f, t], i) => setTimeout(() => { if (!this.on) return; const m = h('div', 'mail'); m.style.left = 8 + Math.random() * 55 + '%'; m.style.top = 10 + Math.random() * 55 + '%'; m.append(h('small', '', f), h('b', '', t), h('p', '', ''), btn('Unsubscribe', () => { m.remove(); G.snd.ui('close'); }, 'btn')); this.fx.append(m); G.snd.ui('msg'); }, i * 450));
@@ -448,7 +448,7 @@ export class UWRoyale {
     el.replaceChildren(...kids);
   }
   /** Map overlay: the search circle and the vault once the torn map is in hand. */
-  drawMap(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k: number) { const c = this.circle; if (!c) return; g.beginPath(); g.arc(X(c.x), Z(c.z), c.r * k, 0, 7); g.fillStyle = 'rgba(255,201,74,.18)'; g.fill(); g.strokeStyle = '#e8c547'; g.lineWidth = 3; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]); }
+  drawMap(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k: number) { const c = this.circle; if (!c) return; g.beginPath(); g.arc(X(c.x), Z(c.z), c.r * k, 0, 7); g.fillStyle = 'rgba(255,201,74,.18)'; g.fill(); g.strokeStyle = '#e5a823'; g.lineWidth = 3; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]); }
   /** How a player in the air looks to everyone else. */
   wire(): 'bus' | 'fly' | 'glide' | '' { return this.ph === 'bus' ? 'bus' : this.ph === 'sky' ? 'fly' : this.ph === 'glide' ? 'glide' : ''; }
   /** A glider over another player who is gliding. */

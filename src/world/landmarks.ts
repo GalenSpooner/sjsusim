@@ -10,7 +10,7 @@ import type { Terrain } from './types';
 const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
 const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
 /** OSM-derived building ids replaced entirely by a model here. */
-export const REPLACED = [4377, SAE_ID];
+export const REPLACED = [4377, SAE_ID, 10003, 10025, 10027, 10021, 10009, 10007, 10028];
 export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
 
 export function archMesh(g: Geo, mat: THREE.Material, shadow = true) {
@@ -223,7 +223,7 @@ function stadium(T: Terrain) {
   for (const b of [-30, 30]) for (let q = -3; q <= 3; q++) { O(q * 6, b, F + .75, 4.6, .08, .4, '#a9adb2', .6); O(q * 6, b, F + .5, .1, .5, .3, '#5b6066', .6); } // sideline benches
   const gp = new THREE.Mesh(k.geo(), KM); gp.position.set(C[0], 0, C[1]); gp.castShadow = true;
   // the field: 100 yards plus end zones inside a white border, laid just over the ground
-  const FW = 122, FH = 60, S = 2048 / FW, Y = .9144, pu = '#4b2e83', go = '#c9b06a', tex = paint(2048, Math.round(FH * S), x => {
+  const FW = 122, FH = 60, S = 2048 / FW, Y = .9144, pu = '#0055a2', go = '#c9b06a', tex = paint(2048, Math.round(FH * S), x => {
     const h = FH * S, m = (a: number) => (a + FW / 2) * S, q = (b: number) => (b + FH / 2) * S, hw = 24.38; x.fillStyle = '#2f5a2c'; x.fillRect(0, 0, 2048, h); for (let i = -12; i < 12; i++) { x.fillStyle = i & 1 ? '#34652f' : '#2d582a'; x.fillRect(m(i * 5 * Y), q(-hw), 5 * Y * S + 1, hw * 2 * S); }
     x.strokeStyle = '#eef0ea'; x.lineWidth = 1.9 * S; x.strokeRect(m(-60 * Y) - x.lineWidth / 2, q(-hw) - x.lineWidth / 2, 120 * Y * S + x.lineWidth, hw * 2 * S + x.lineWidth); x.fillStyle = pu; for (const e of [-1, 1]) x.fillRect(m(e > 0 ? 50 * Y : -60 * Y), q(-hw), 10 * Y * S, hw * 2 * S);
     x.fillStyle = '#eef0ea'; for (let i = -10; i <= 10; i++) x.fillRect(m(i * 5 * Y) - 1.4, q(-hw), i % 10 ? 2.8 : 4, hw * 2 * S); for (let i = -49; i < 50; i++) if (i % 5) for (const b of [-hw + .3, -6.1, 5.5, hw - .9]) x.fillRect(m(i * Y) - 1, q(b), 2, .6 * S);
@@ -245,7 +245,7 @@ function statue(name: string): Kit | null {
     k.box(1.72, 3.95, 1.72, { p: [0, y + 1.975, 0], ...c }); for (const e of [-1, 1]) { k.rbox(.2, 3.5, 1.15, .03, { p: [e * .93, y + 1.75, 0], ...c }); k.rbox(1.15, 3.5, .2, .03, { p: [0, y + 1.75, e * .93], ...c }); for (const f of [-1, 1]) k.rbox(.26, 3.62, .26, .03, { p: [e * .8, y + 1.81, f * .8], ...c }); } k.rbox(1.96, .26, 1.96, .04, { p: [0, y + 3.95 - .13, 0], ...d }); k.box(1.5, .08, 1.86, { p: [0, y + 3.98, .05], c: '#4a4234', m: .5, g: .6 }); return k;
   }
   if (name === 'Broken Obelisk') return null;
-  if (name === 'W') { const S = { c: '#4b2e83', g: .35, m: .1 }, b = (x: number, a: number, h: number) => k.box(.75, h, .9, { p: [x, h / 2 * Math.cos(a) + .35, 0], r: [0, 0, a], ...S }); b(-1.5, .3, 3.5); b(-.55, -.3, 2.8); b(.55, .3, 2.8); b(1.5, -.3, 3.5); for (const e of [-2, 0, 2]) k.box(1.35, .5, .95, { p: [e * (e ? 1 : 1), e ? 3.5 : 2.8, 0], ...S }); k.box(5.4, .35, 1.6, { p: [0, .17, 0], c: '#a39e94' }); return k; }
+  if (name === 'W') { const S = { c: '#0055a2', g: .35, m: .1 }, b = (x: number, a: number, h: number) => k.box(.75, h, .9, { p: [x, h / 2 * Math.cos(a) + .35, 0], r: [0, 0, a], ...S }); b(-1.5, .3, 3.5); b(-.55, -.3, 2.8); b(.55, .3, 2.8); b(1.5, -.3, 3.5); for (const e of [-2, 0, 2]) k.box(1.35, .5, .95, { p: [e * (e ? 1 : 1), e ? 3.5 : 2.8, 0], ...S }); k.box(5.4, .35, 1.6, { p: [0, .17, 0], c: '#a39e94' }); return k; }
   if (/Husky|Dubs/.test(name) && !/Spirit/.test(name)) { dog(pl(1.5, 1), 1.35); return k; }
   if (/Don James|Jim Owens|Townsend/.test(name)) { pl(1.2, .7); return k; }
   if (/Bust|Seated|Sadako|Dancer/.test(name)) { pl(.7, 1.1); return k; }

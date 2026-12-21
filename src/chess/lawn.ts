@@ -36,7 +36,7 @@ export class Lawn {
   world(t: Table, x: number, y: number, z: number, o = new THREE.Vector3()) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw); return o.set(t.x + x * c + z * s, t.y + y, t.z - x * s + z * c); }
   local(t: Table, w: THREE.Vector3, o = new THREE.Vector3()) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw), x = w.x - t.x, z = w.z - t.z; return o.set(x * c - z * s, w.y - t.y, x * s + z * c); }
   private furniture() {
-    const all: THREE.BufferGeometry[] = [], wood = ['#8a5a34', '#7d5230', '#916338', '#85582f'], cloth = ['#4b2e83', '#2f5d50', '#a0522d', '#33506e'], dk = '#5b3a22', IR = { c: '#3a3a3c', m: .6, g: .45 };
+    const all: THREE.BufferGeometry[] = [], wood = ['#8a5a34', '#7d5230', '#916338', '#85582f'], cloth = ['#0055a2', '#2f5d50', '#a0522d', '#33506e'], dk = '#5b3a22', IR = { c: '#3a3a3c', m: .6, g: .45 };
     this.tables.forEach((t, n) => {
       const k = new Kit(), W = { c: wood[n], g: .62 }; for (let i = 0; i < 6; i++) k.rbox(.135, .026, .76, .006, { p: [-.35 + i * .14, TOP - .013, 0], c: wood[(n + i * 3) % 4], g: .6 }); for (const z of [-.3, .3]) k.box(.78, .045, .03, { p: [0, TOP - .05, z], ...W });
       for (const x of [-.39, .39]) { k.box(.025, .045, .63, { p: [x, TOP - .05, 0], ...W }); for (const s of [-1, 1]) k.box(.03, .86, .045, { p: [x + s * .016, TOP / 2 - .04, 0], r: [s * .62, 0, 0], c: dk, g: .65 }); } k.cyl(.012, .012, .78, { p: [0, TOP / 2 - .04, 0], r: [0, 0, Math.PI / 2], c: '#9a9a9a', m: .8, g: .4 }, 8);

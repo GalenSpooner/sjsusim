@@ -70,6 +70,6 @@ export class Pins {
 }
 
 export function bang() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.fillStyle = '#e8c547'; x.strokeStyle = '#2b1d4d'; x.lineWidth = 8; x.font = '900 58px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('!', 32, 34); x.fillText('!', 32, 34);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.fillStyle = '#e5a823'; x.strokeStyle = '#0b3a66'; x.lineWidth = 8; x.font = '900 58px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('!', 32, 34); x.fillText('!', 32, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); s.scale.setScalar(.7); s.visible = false; G.scene.add(s); return s;
 }

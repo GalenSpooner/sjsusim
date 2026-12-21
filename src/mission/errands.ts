@@ -32,8 +32,8 @@ class Course {
   build() {
     const T = G.world.T; for (const [i, [x, z, h, w, d, wall]] of COURSE.entries()) {
       const X = BASE[0] + x, Z = BASE[1] + z, y0 = T.at(X, Z), top = (T.at(BASE[0], BASE[1])) + h, bot = wall ? top - 3.2 : Math.min(y0, top) - .5, hh = (top - bot) / 2;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, top - bot, d), mat(wall ? '#5a6b85' : CHECK.includes(i) ? '#e8c547' : i % 2 ? '#a8743a' : '#8c5e2c')); m.position.set(X, bot + hh, Z); m.castShadow = m.receiveShadow = true; this.g.add(m);
-      if (wall) { const p = new THREE.Mesh(new THREE.BoxGeometry(w + .05, .3, d), mat('#e8c547')); p.position.set(X, top - 1.2, Z); this.g.add(p); }
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, top - bot, d), mat(wall ? '#5a6b85' : CHECK.includes(i) ? '#e5a823' : i % 2 ? '#a8743a' : '#8c5e2c')); m.position.set(X, bot + hh, Z); m.castShadow = m.receiveShadow = true; this.g.add(m);
+      if (wall) { const p = new THREE.Mesh(new THREE.BoxGeometry(w + .05, .3, d), mat('#e5a823')); p.position.set(X, top - 1.2, Z); this.g.add(p); }
       this.cols.push(G.phys.createCollider(G.R.ColliderDesc.cuboid(w / 2, hh, d / 2).setTranslation(X, bot + hh, Z).setCollisionGroups(grp(CG.BUILD, 0xffff)))); this.tops.push(new V3(X, top, Z));
     }
     const t = this.tops.at(-1)!; this.ball.position.set(t.x, t.y + .12, t.z); this.ball.castShadow = true; this.g.add(this.ball); G.scene.add(this.g); this.cp = 0;

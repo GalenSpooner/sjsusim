@@ -7,7 +7,7 @@ import { DISP } from '../shift/stage';
 
 const V = THREE.Vector3, UP = new V(0, 1, 0);
 export interface Kit { /** Jersey. */ a: string; /** Numbers and trim. */ b: string; pants: string; helmet: string; mask: string; ref?: boolean }
-export const UW: Kit = { a: '#43277c', b: '#e8c547', pants: '#d9b84a', helmet: '#c9a43c', mask: '#4b2e83' };
+export const UW: Kit = { a: '#43277c', b: '#e5a823', pants: '#d9b84a', helmet: '#c9a43c', mask: '#0055a2' };
 export const REF: Kit = { a: '#f2f2ee', b: '#17171b', pants: '#1b1b20', helmet: '#17171b', mask: '#17171b', ref: true };
 export const awayKit = (a: string, b: string): Kit => ({ a: '#f1efe9', b: a, pants: b === '#f4f1ea' ? a : b, helmet: a, mask: '#e9e7e0' });
 

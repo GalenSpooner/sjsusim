@@ -21,7 +21,7 @@ export function sketch(id: string) {
   x.fillStyle = '#2f6b3c'; x.fillRect(0, 0, 300, 190); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; for (let d = -5; d < 45; d += 5) { x.beginPath(); x.moveTo(0, Y(d)); x.lineTo(300, Y(d)); x.stroke(); } x.strokeStyle = '#6ea3ff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(300, Y(0)); x.stroke();
   const path = (q: number[][], col: string) => { x.strokeStyle = x.fillStyle = col; x.lineWidth = 5; x.beginPath(); q.forEach((a, i) => i ? x.lineTo(X(a[1]), Y(a[0])) : x.moveTo(X(a[1]), Y(a[0]))); x.stroke(); const a = q[q.length - 2], b = q[q.length - 1], t = Math.atan2(Y(b[0]) - Y(a[0]), X(b[1]) - X(a[1])); x.save(); x.translate(X(b[1]), Y(b[0])); x.rotate(t); x.beginPath(); x.moveTo(11, 0); x.lineTo(-5, -9); x.lineTo(-5, 9); x.fill(); x.restore(); };
   for (const [k, r] of Object.entries(p.r ?? {})) path([FO[+k], ...r.map(q => [FO[+k][0] + q[0], FO[+k][1] + q[1]])], '#ffe27a'); if (p.run) path([FO[7], ...p.run], '#ffb03a'); if (p.kick) { x.setLineDash([9, 9]); path([[-5, 0], [id === 'fg' ? 24 : 20, 0]], '#ffffff'); x.setLineDash([]); if (id === 'fg') { x.strokeStyle = '#ffd21f'; x.lineWidth = 6; x.beginPath(); x.moveTo(118, 8); x.lineTo(118, 34); x.lineTo(182, 34); x.lineTo(182, 8); x.stroke(); } }
-  for (const [i, q] of FO.entries()) { x.fillStyle = i === 6 ? '#e8c547' : '#f4f2ee'; x.beginPath(); x.arc(X(q[1]), Y(q[0]) + 4, i < 5 ? 6 : 8, 0, 7); x.fill(); } return c;
+  for (const [i, q] of FO.entries()) { x.fillStyle = i === 6 ? '#e5a823' : '#f4f2ee'; x.beginPath(); x.arc(X(q[1]), Y(q[0]) + 4, i < 5 ? 6 : 8, 0, 7); x.fill(); } return c;
 }
 
 export class Hud {

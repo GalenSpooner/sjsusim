@@ -588,11 +588,11 @@ function djFacadeTex(): THREE.CanvasTexture | null {
     bars.forEach((v, i) => {
       const bh = v * 7.5, bx = 40 + i * bw + 3;
       const gr = x.createLinearGradient(0, h - 24 - bh, 0, h - 24);
-      gr.addColorStop(0, i % 3 === 0 ? '#22d3ee' : '#e8c547');
+      gr.addColorStop(0, i % 3 === 0 ? '#22d3ee' : '#e5a823');
       gr.addColorStop(1, '#5b2d9e');
       x.fillStyle = gr; x.fillRect(bx, h - 24 - bh, bw - 6, bh);
     });
-    x.fillStyle = '#e8c547'; x.font = 'bold 66px Georgia, serif';
+    x.fillStyle = '#e5a823'; x.font = 'bold 66px Georgia, serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText('Σ Α Ε', w / 2, 82);
   });
@@ -1241,7 +1241,7 @@ export function buildSae(T: Terrain): { g: Geo; col: Col; extra: THREE.Object3D[
       k.tor(0.105, 0.008, { p: [jx, cy + 0.084, ct - 0.02], r: [Math.PI / 2, 0, 0], c: sg < 0 ? '#a855f7' : '#22d3ee', g: 0.2, e: -1.1 }, Math.PI * 2);
       k.cyl(0.042, 0.042, 0.026, { p: [jx, cy + 0.074, ct - 0.02], c: '#111318', g: 0.25 }, 12);
       for (let p = 0; p < 4; p++) {
-        k.box(0.032, 0.01, 0.026, { p: [jx - 0.06 + p * 0.04, cy + 0.068, ct - 0.145], c: ['#22d3ee', '#e8c547', '#ec4899', '#a855f7'][p], e: -0.9 });
+        k.box(0.032, 0.01, 0.026, { p: [jx - 0.06 + p * 0.04, cy + 0.068, ct - 0.145], c: ['#22d3ee', '#e5a823', '#ec4899', '#a855f7'][p], e: -0.9 });
       }
       k.box(0.16, 0.012, 0.07, { p: [jx, cy + 0.072, ct + 0.13], r: [-0.35, 0, 0], c: '#38bdf8', e: -0.8 });
     }

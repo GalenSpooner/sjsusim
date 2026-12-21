@@ -35,8 +35,8 @@ export class Trials {
   private paths = new Map<string, Path>(); run: Run | null = null; private box = h('div', 'race sh'); private big = h('div', 'count'); private rings: THREE.Mesh[] = []; private pads = new THREE.Group(); private ghost?: { g: THREE.Group; free: () => void }; private count = -1;
   private get best() { return (G.s.trials ??= {}); }
   init() {
-    for (const c of COURSES) { const p = new Path(c.pts); this.paths.set(c.id, p); c.par = Math.round(p.L / 12.5); G.scene.add(arch(p.at(0), p.dir(0), c.n, '#e8c547'), arch(p.at(p.L), p.dir(p.L), 'FINISH', '#ffffff')); }
-    for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(5, .25, 8, 40), new THREE.MeshBasicMaterial({ color: i ? '#ffffff' : '#e8c547', transparent: true, opacity: i ? .35 : .8 })); r.visible = false; G.scene.add(r); this.rings.push(r); }
+    for (const c of COURSES) { const p = new Path(c.pts); this.paths.set(c.id, p); c.par = Math.round(p.L / 12.5); G.scene.add(arch(p.at(0), p.dir(0), c.n, '#e5a823'), arch(p.at(p.L), p.dir(p.L), 'FINISH', '#ffffff')); }
+    for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(5, .25, 8, 40), new THREE.MeshBasicMaterial({ color: i ? '#ffffff' : '#e5a823', transparent: true, opacity: i ? .35 : .8 })); r.visible = false; G.scene.add(r); this.rings.push(r); }
     G.scene.add(this.pads); this.box.style.display = 'none'; this.big.style.display = 'none'; document.getElementById('ui')!.append(this.box, this.big);
   }
   prompts(L: Prompt[]) {

@@ -7,14 +7,14 @@ const V = THREE.Vector3;
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number; bone: string }
 const LIMBS: [string, string, number][] = [['pelvis', 'neck_01', .085], ['neck_01', 'Head', .04], ['Head', 'Head', .062], ['upperarm_l', 'lowerarm_l', .038], ['lowerarm_l', 'hand_l', .032], ['upperarm_r', 'lowerarm_r', .038], ['lowerarm_r', 'hand_r', .032], ['thigh_l', 'calf_l', .048], ['calf_l', 'foot_l', .036], ['thigh_r', 'calf_r', .048], ['calf_r', 'foot_r', .036]];
 let ring: THREE.Texture | null = null;
-function ringTex() { if (ring) return ring; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.strokeStyle = '#e8c547'; x.lineWidth = 6; x.beginPath(); x.arc(32, 32, 24, 0, 7); x.stroke(); x.beginPath(); x.moveTo(20, 20); x.lineTo(44, 44); x.moveTo(44, 20); x.lineTo(20, 44); x.stroke(); ring = new THREE.CanvasTexture(c); ring.colorSpace = THREE.SRGBColorSpace; return ring; }
+function ringTex() { if (ring) return ring; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.strokeStyle = '#e5a823'; x.lineWidth = 6; x.beginPath(); x.arc(32, 32, 24, 0, 7); x.stroke(); x.beginPath(); x.moveTo(20, 20); x.lineTo(44, 44); x.moveTo(44, 20); x.lineTo(20, 44); x.stroke(); ring = new THREE.CanvasTexture(c); ring.colorSpace = THREE.SRGBColorSpace; return ring; }
 
 export class Colossus {
   caps: Capsule[] = LIMBS.map(([bone, , r]) => ({ a: new V(), b: new V(), r, bone })); nape = new V(); dead = false; private fall = 0; private ph = Math.random() * 6; /** Seconds until it can swat again, and the wind-up of the current swat. */ cool = 4; wind = 0;
   private mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex(), depthTest: false, transparent: true, opacity: .6, sizeAttenuation: false }));
   private constructor(public g: Giant, public H: number) { this.mark.scale.setScalar(.035); this.mark.renderOrder = 9; G.scene.add(this.mark); }
   static async make(i: number, H: number) {
-    const g = await Giant.make('m'); g.dress('#2b1d4d', ['#2b1d4d', '#3a2410', '#1c2433'][i % 3]);
+    const g = await Giant.make('m'); g.dress('#0b3a66', ['#0b3a66', '#3a2410', '#1c2433'][i % 3]);
     g.root.position.set(0, 0, 0); g.root.scale.setScalar(1); g.snap('look'); g.update(0); g.root.updateMatrixWorld(true); const tall = g.at('Head').y + .25; g.root.scale.setScalar(H / tall); g.root.visible = false; G.scene.add(g.root);
     return new Colossus(g, H);
   }

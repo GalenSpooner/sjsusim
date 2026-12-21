@@ -33,7 +33,7 @@ export const FINE = [0, 25, 75, 200];
 /** Your nemesis officer's rank after each time they catch you. */
 export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', 'Supreme Chief of Campus Justice'];
 
-/** Jobs, unlocked in order: each needs its level and one shift of the job before it. pay: dollars per point of score; tip: extra for a score of good or more; at: where the shift starts (on The Ave). */
+/** Jobs, unlocked in order: each needs its level and one shift of the job before it. pay: dollars per point of score; tip: extra for a score of good or more; at: where the shift starts (around campus). */
 export interface Job { id: string; n: string; place: string; lvl: number; pay: number; base: number; good: number; tip: number; at: [number, number]; /** Its front on the Ave: x and z of the middle of the wall, width in metres, and 1 when the wall faces east, -1 west. */ shop: [number, number, number, 1 | -1] }
 export const JOBS: Job[] = [
   { id: 'burger', n: 'Burger cook', place: "Rick's Drive-Thru", lvl: 1, base: 30, pay: 4, good: 24, tip: 40, at: [-564.2, -144.4], shop: [-562.5, -141, 9.2, -1] },
@@ -47,7 +47,7 @@ export const JOBS: Job[] = [
   { id: 'space', n: 'Pizza delivery to space', place: 'Pagliacheese Orbital', lvl: 9, base: 50, pay: 4, good: 18, tip: 100, at: [-561.1, -726.0], shop: [-559.4, -723.5, 7.5, -1] },
 ];
 /** Kitchen shifts of three minutes. pay: dollars per point; share: how much less a point is worth to each for every extra cook (the crew makes more points, and everyone is paid); tip: for reaching the goal in server/kitchen.js; xp: on top of a normal job shift. */
-/** Football at Husky Stadium. td and int are paid for each one you made yourself, win or lose. */
+/** Football at the stadium. td and int are paid for each one you made yourself, win or lose. */
 export const FOOT_PAY = { win: 400, lose: 60, td: 40, int: 50, xp: 150, xpLoss: 50 };
 export const KITCHEN_PAY = { burger: { base: 30, pay: 4, share: .5, tip: 40, xp: 40 }, pizza: { base: 40, pay: 6, share: .5, tip: 55, xp: 50 } };
 /** The Quad barbershop. xp: for a finished haircut on a student. tip: added above this score. house: what the house barber takes on top of the price, as a share. tonic: growing it all back. */
@@ -78,7 +78,7 @@ export const SHOP: Item[] = [
   { id: 'pet-corgi', n: 'Corgi', kind: 'pet', price: 600, lvl: 6, note: 'Follows you and learns tricks' },
   { id: 'trail-rainbow', n: 'Rainbow trail', kind: 'scooter', price: 300, lvl: 7, note: 'Six stripes behind your scooter' },
   { id: 'car-wagon', n: 'Subaroo Outbeck', kind: 'car', price: 6500, lvl: 8, car: ['wagon', 6] },
-  { id: 'suit-husky', n: 'Husky mascot suit', kind: 'outfit', price: 800, lvl: 9, note: 'You are the mascot now' },
+  { id: 'suit-husky', n: 'Spartan mascot suit', kind: 'outfit', price: 800, lvl: 9, note: 'You are the mascot now' },
   { id: 'car-sport', n: 'Teslo Modal 3', kind: 'car', price: 18000, lvl: 12, car: ['sedan2', 1] },
   { id: 'car-horn', n: 'Fanfare car horn', kind: 'tune', price: 90, lvl: 5, note: 'For every car you own' },
   { id: 'car-tires', n: 'Sticky tires', kind: 'tune', price: 500, lvl: 6, note: 'Your cars turn harder' },
@@ -86,7 +86,7 @@ export const SHOP: Item[] = [
   { id: 'car-hydro', n: 'Hydraulics', kind: 'tune', price: 1200, lvl: 9, note: 'The backflip key makes your cars hop' },
   { id: 'car-couch', n: 'Motorized couch', kind: 'car', price: 5000, lvl: 10, car: ['couch', 0], note: 'Seats three. Steers like one.' },
   { id: 'car-hotdog', n: 'Hot dog car', kind: 'car', price: 12000, lvl: 13, car: ['hotdog', 0], note: 'Mustard included' },
-  { id: 'car-uwfm', n: 'UWFM 5', kind: 'car', price: 0, lvl: 0, car: ['uwfm', 0], note: 'Hold sprint for more. Hold the handbrake in a corner, let go for a boost. Walls are roads', secret: true },
+  { id: 'car-uwfm', n: 'Tower 5', kind: 'car', price: 0, lvl: 0, car: ['uwfm', 0], note: 'Hold sprint for more. Hold the handbrake in a corner, let go for a boost. Walls are roads', secret: true },
   { id: 'car-swan', n: 'Swan boat with wheels', kind: 'car', price: 15000, lvl: 15, car: ['swan', 0], note: 'Never touched water' },
 ];
 
@@ -95,7 +95,7 @@ export const UNLOCKS: { lvl: number; n: string }[] = [];
 /** The level each errand and time trial needs. Anything not listed is open from the start. */
 export const MISSIONS: Record<string, { lvl: number; n: string }> = {
   husk: { lvl: 1, n: "Husk's ball" }, bob: { lvl: 2, n: 'Help Bob recruit' }, jer: { lvl: 3, n: 'Jerimiah, locked out' },
-  ave: { lvl: 1, n: 'Time trial: The Ave Sprint' }, stevens: { lvl: 2, n: 'Time trial: Stevens Way' }, uvillage: { lvl: 4, n: 'Time trial: U Village Dash' }, stadium: { lvl: 6, n: 'Time trial: Husky Stadium Run' },
+  ave: { lvl: 1, n: 'Time trial: Fourth Street Sprint' }, stevens: { lvl: 2, n: 'Time trial: Tower Loop' }, uvillage: { lvl: 4, n: 'Time trial: Downtown Dash' }, stadium: { lvl: 6, n: 'Time trial: Campus Loop' },
 };
 for (const k in MISSIONS) if (MISSIONS[k].lvl > 1) UNLOCKS.push(MISSIONS[k]);
 for (const j of JOBS) UNLOCKS.push({ lvl: j.lvl, n: `Job: ${j.n} at ${j.place}` });

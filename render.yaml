@@ -1,8 +1,8 @@
-# One paid web service that serves the game and runs multiplayer. In Render: New, Blueprint, pick the repository.
+# One paid web service that serves the SJSU Simulator game and runs multiplayer. In Render: New, Blueprint, pick the repository.
 # Standard = 1 CPU, 2 GB. Node uses one core, so a bigger plan will not help. Starter ($7) is the cheap test.
 services:
   - type: web
-    name: uw-simulator
+    name: sjsu-simulator
     runtime: node
     plan: standard
     region: oregon

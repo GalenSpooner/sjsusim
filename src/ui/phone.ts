@@ -1,10 +1,7 @@
 /** The phone. Every app fits its screen: long lists turn pages instead of scrolling. */
-import { COURSES, fmt } from '../game/trials';
-import { SPOTS } from '../mission/errands';
 import { JOBS, RESPRAY, SHOP, type Item } from '../game/econ.data';
 import { CARS, PAINT } from '../vehicles/models';
 import { usd } from '../game/econ';
-import { course } from '../../server/courses.js';
 import { G } from '../core/ctx';
 import { DAYS } from '../game/data';
 import { STOPS } from '../game/game';
@@ -12,31 +9,28 @@ import { EMOTES } from '../npc/emotes';
 import { TRACKS } from '../audio/sound';
 import type { UI } from './ui';
 import { face, invite } from './social';
-import { ROW } from '../game/barbershop';
-import { SIGN } from '../../server/pizza.js';
 import { btn, h, esc, miles, paged } from './dom';
 
 const I = (bg: string, p: string) => `<svg viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" fill="${bg}"/>${p}</svg>`, S = (d: string, c = '#fff', w = 4) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 interface App { n: string; i: string; bg: string; fg: string; ac: string; /** Leaves the phone and opens something else. */ out?: (ui: UI) => void }
 export const APPS: Record<string, App> = {
-  people: { n: 'People', i: I('#4b2e83', '<circle cx="22" cy="23" r="7" fill="#fff"/><path d="M9 44c1-14 25-14 26 0z" fill="#fff"/><circle cx="39" cy="21" r="5.500" fill="#cfe4f7"/><path d="M38 40h12c0-9-7-13-14-11 2 3 3 7 2 11z" fill="#cfe4f7"/>'), bg: '#f3f7fc', fg: '#2b1d4d', ac: '#4b2e83' },
+  people: { n: 'People', i: I('#0055a2', '<circle cx="22" cy="23" r="7" fill="#fff"/><path d="M9 44c1-14 25-14 26 0z" fill="#fff"/><circle cx="39" cy="21" r="5.500" fill="#cfe4f7"/><path d="M38 40h12c0-9-7-13-14-11 2 3 3 7 2 11z" fill="#cfe4f7"/>'), bg: '#f3f7fc', fg: '#0b3a66', ac: '#0055a2' },
   jobs: { n: 'Gigs', i: I('#b5541c', '<rect x="12" y="22" width="34" height="22" rx="4" fill="#fff"/><rect x="22" y="15" width="14" height="9" rx="2" fill="none" stroke="#fff" stroke-width="3"/><rect x="12" y="30" width="34" height="3" fill="#b5541c"/>'), bg: '#fbf4ee', fg: '#2a160a', ac: '#b5541c' },
   garage: { n: 'Garage', i: I('#1b2a4a', '<path d="M10 36l5-11h28l5 11v6H10z" fill="#fff"/><circle cx="18" cy="43" r="4" fill="#e6b45e"/><circle cx="40" cy="43" r="4" fill="#e6b45e"/><rect x="18" y="28" width="22" height="6" rx="1" fill="#1b2a4a"/>'), bg: '#f0f3f8', fg: '#0d1526', ac: '#1b2a4a' },
-  shop: { n: 'Dawgmart', i: I('#4b2e83', '<path d="M13 20h32l-4 18H17z" fill="#fff"/><circle cx="20" cy="44" r="3" fill="#e8c547"/><circle cx="38" cy="44" r="3" fill="#e8c547"/><path d="M8 14h6l2 6" stroke="#fff" stroke-width="3" fill="none"/>'), bg: '#f5f2fb', fg: '#1a1030', ac: '#4b2e83' },
-  wallet: { n: 'OtterPay', i: I('#1f6f4a', '<rect x="10" y="17" width="38" height="26" rx="5" fill="#fff"/><rect x="10" y="23" width="38" height="5" fill="#1f6f4a"/><circle cx="40" cy="36" r="3" fill="#e8c547"/>'), bg: '#f3f7f4', fg: '#102018', ac: '#1f6f4a' },
-  chat: { n: 'Chat', i: I('#4b2e83', S('M13 18h32v20H28l-9 8v-8h-6z')), bg: '#f5f7f5', fg: '#14201a', ac: '#4b2e83' },
-  maps: { n: 'Maps', i: I('#f4f2ee', S('M8 42 24 30 36 38 50 16', '#4b2e83', 5) + '<circle cx="36" cy="22" r="8" fill="#4b2e83"/><circle cx="36" cy="22" r="3" fill="#fff"/>'), bg: '#fff', fg: '#111', ac: '#4b2e83', out: u => u.map() },
+  shop: { n: 'Spartan Market', i: I('#0055a2', '<path d="M13 20h32l-4 18H17z" fill="#fff"/><circle cx="20" cy="44" r="3" fill="#e5a823"/><circle cx="38" cy="44" r="3" fill="#e5a823"/><path d="M8 14h6l2 6" stroke="#fff" stroke-width="3" fill="none"/>'), bg: '#f5f2fb', fg: '#1a1030', ac: '#0055a2' },
+  wallet: { n: 'Tower Pay', i: I('#1f6f4a', '<rect x="10" y="17" width="38" height="26" rx="5" fill="#fff"/><rect x="10" y="23" width="38" height="5" fill="#1f6f4a"/><circle cx="40" cy="36" r="3" fill="#e5a823"/>'), bg: '#f3f7f4', fg: '#102018', ac: '#1f6f4a' },
+  chat: { n: 'Chat', i: I('#0055a2', S('M13 18h32v20H28l-9 8v-8h-6z')), bg: '#f5f7f5', fg: '#14201a', ac: '#0055a2' },
+  maps: { n: 'Maps', i: I('#f4f2ee', S('M8 42 24 30 36 38 50 16', '#0055a2', 5) + '<circle cx="36" cy="22" r="8" fill="#0055a2"/><circle cx="36" cy="22" r="3" fill="#fff"/>'), bg: '#fff', fg: '#111', ac: '#0055a2', out: u => u.map() },
   cam: { n: 'Camera', i: I('#3a3f47', '<rect x="10" y="19" width="38" height="26" rx="5" fill="#fff"/><circle cx="29" cy="32" r="8" fill="#3a3f47"/>'), bg: '#111', fg: '#fff', ac: '#555', out: u => u.photo(true) },
-  insta: { n: 'Instadawg', i: I('#d8487a', '<rect x="13" y="13" width="32" height="32" rx="10" fill="none" stroke="#fff" stroke-width="4"/><circle cx="23.5" cy="27" r="3.4" fill="#fff"/><circle cx="34.5" cy="27" r="3.4" fill="#fff"/><path d="M24 34c2 4 8 4 10 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'), bg: '#fffafc', fg: '#20121a', ac: '#c5366a' },
-  howl: { n: 'Howlify', i: I('#14131a', S('M20 41V19l20-5v22', '#e8c547', 4.5) + '<circle cx="16" cy="41" r="5" fill="#e8c547"/><circle cx="36" cy="36" r="5" fill="#e8c547"/>'), bg: '#14131a', fg: '#f3f2f7', ac: '#4b2e83' },
-  uber: { n: 'U-BER', i: I('#000', '<text x="29" y="37" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="19">UB</text>'), bg: '#fff', fg: '#000', ac: '#000' },
-  lemon: { n: 'Lemon', i: I('#f2d31b', '<ellipse cx="29" cy="29" rx="17" ry="12" transform="rotate(-28 29 29)" fill="#fff59a" stroke="#1b1133" stroke-width="3.5"/>'), bg: '#fffde9', fg: '#26220a', ac: '#6b5d00' },
-  emote: { n: 'Emotes', i: I('#e8c547', '<circle cx="29" cy="29" r="16" fill="#ffd27a"/><circle cx="23" cy="25" r="2.600" fill="#3a1c08"/><circle cx="35" cy="25" r="2.600" fill="#3a1c08"/>' + S('M21 33c3 6 13 6 16 0', '#3a1c08', 3.4)), bg: '#fff8f2', fg: '#2a150a', ac: '#e8c547' },
-  look: { n: 'Outfit', i: I('#4b2e83', S('M21 14 10 22l5 8 4-3v17h20V27l4 3 5-8-11-8c-3 5-13 5-16 0z', '#fff', 3.6)), bg: '#fff', fg: '#111', ac: '#4b2e83', out: u => u.wardrobe() },
-  ss: { n: 'Call Siddarth', i: I('#4b2e83', S('M14 16h30l-4 16-11 12-11-12z', '#e8c547', 4) + '<text x="29" y="33" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="17">s</text>'), bg: '#fff', fg: '#111', ac: '#4b2e83', out: () => G.input.press('hero') },
+  insta: { n: 'SpartanGram', i: I('#d8487a', '<rect x="13" y="13" width="32" height="32" rx="10" fill="none" stroke="#fff" stroke-width="4"/><circle cx="23.5" cy="27" r="3.4" fill="#fff"/><circle cx="34.5" cy="27" r="3.4" fill="#fff"/><path d="M24 34c2 4 8 4 10 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'), bg: '#fffafc', fg: '#20121a', ac: '#c5366a' },
+  howl: { n: 'Spartify', i: I('#14131a', S('M20 41V19l20-5v22', '#e5a823', 4.5) + '<circle cx="16" cy="41" r="5" fill="#e5a823"/><circle cx="36" cy="36" r="5" fill="#e5a823"/>'), bg: '#14131a', fg: '#f3f2f7', ac: '#0055a2' },
+  uber: { n: 'SJ Ride', i: I('#000', '<text x="29" y="37" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="19">UB</text>'), bg: '#fff', fg: '#000', ac: '#000' },
+  lemon: { n: 'Lemon', i: I('#f2d31b', '<ellipse cx="29" cy="29" rx="17" ry="12" transform="rotate(-28 29 29)" fill="#fff59a" stroke="#0a1930" stroke-width="3.5"/>'), bg: '#fffde9', fg: '#26220a', ac: '#6b5d00' },
+  emote: { n: 'Emotes', i: I('#e5a823', '<circle cx="29" cy="29" r="16" fill="#ffd27a"/><circle cx="23" cy="25" r="2.600" fill="#3a1c08"/><circle cx="35" cy="25" r="2.600" fill="#3a1c08"/>' + S('M21 33c3 6 13 6 16 0', '#3a1c08', 3.4)), bg: '#fff8f2', fg: '#2a150a', ac: '#e5a823' },
+  look: { n: 'Outfit', i: I('#0055a2', S('M21 14 10 22l5 8 4-3v17h20V27l4 3 5-8-11-8c-3 5-13 5-16 0z', '#fff', 3.6)), bg: '#fff', fg: '#111', ac: '#0055a2', out: u => u.wardrobe() },
   set: { n: 'Settings', i: I('#6b7684', '<circle cx="29" cy="29" r="6" fill="none" stroke="#fff" stroke-width="4"/>' + S('M29 12v5M29 41v5M12 29h5M41 29h5M17 17l3.500 3.500M37.500 37.500 41 41M41 17l-3.500 3.500M20.500 37.500 17 41')), bg: '#f4f5f7', fg: '#171b21', ac: '#4a5666', out: u => u.settings() },
 };
-const FEED: [string, string, string, number][] = [['Maya Okafor', 'roommate said “we need to talk”. it was about the spoons', '#4b2e83', 88], ['Husky Geese', 'we know where you sit', '#4b2e83', 1204], ['Hana Sato', 'cherry trees, again. i am weak', '#b0486f', 341], ['Theo Lindgren', 'stairs: 1. me: also 1. tie game', '#4b2e83', 156], ['The Loop Status', 'A train is arriving. A train has always been arriving.', '#44474d', 911], ['Chaz Wellington', 'silent disco went great. nobody came. very silent', '#a14e22', 67], ['Eli Brooks', 'tonight: 40 minutes of a kettle', '#2b1d4d', 12], ['Dolores Finch', 'To whoever ordered a “warm cold brew”. I think about you.', '#5a3a26', 430]];
+const FEED: [string, string, string, number][] = [['Maya Okafor', 'rendered a walk cycle. the feet went backward. keeping it', '#0055a2', 88], ['Spartan Weather', 'clear skies until it is not. bring a hoodie', '#0055a2', 1204], ['Hana Sato', 'golden hour over Tower Lawn. again. i am weak', '#b0486f', 341], ['Theo Lindgren', 'stairs: 1. me: also 1. tie game', '#0055a2', 156], ['Tower Clock', 'it is always almost time for class', '#44474d', 911], ['Chaz Wellington', 'silent disco went great. nobody came. very silent', '#a14e22', 67], ['Eli Brooks', 'tonight: 40 minutes of a kettle', '#0b3a66', 12], ['Dolores Finch', 'To whoever ordered a “warm cold brew”. I think about you.', '#5a3a26', 430]];
 const ago = (t: number) => { const d = G.s.day * 24 + G.s.hour - t; return d < 1 ? 'just now' : d < 24 ? `${d | 0} h ago` : d < 480 ? `${(d / 24) | 0} d ago` : 'a while ago'; };
 
 export class Phone {
@@ -65,27 +59,24 @@ export class Phone {
     this.list(b, s.wallet.length ? s.wallet.map(w => this.li(null, (w.d > 0 ? '+' : '') + usd(w.d), w.why)) : [h('p', 'pt', 'No payments yet. Side missions, races, chess, mog battles and new places all pay.')]);
   }
   a_jobs(b: HTMLElement) {
-    this.p(b, 'Shifts on The Ave. Walk up to the entrance and press E. A good score earns a tip. The two kitchens take up to four cooks.');
-    const TR = COURSES.map(c => { const b = Object.entries(G.s.trials).filter(([k]) => k.startsWith(c.id + ':')).map(([k, v]) => `${k.split(':')[1]} ${fmt(v.t)}`).join(', '); return this.li(null, `Time trial: ${c.n}`, b ? `Best: ${b}` : `Gold time ${fmt(c.par)} on a scooter`, ['Map', () => { G.game.mark(c.pts[0][0], c.pts[0][1], c.n); this.ui.close(); G.ui.toast(`Marked ${c.n}`, 'note'); }]); });
-    const BO = Object.entries(G.net.on ? G.race.s.boards : {}).map(([id, l]) => this.li(null, `Fastest here: ${course(id).n}`, l.slice(0, 3).map((e, i) => `${i + 1}. ${e.n} ${fmt(e.t / 1000)}`).join('  ')));
-    const at = (x: number, z: number, n: string) => ['Map', () => { G.game.mark(x, z, n); this.ui.close(); G.ui.toast(`Marked ${n}`, 'note'); }] as [string, () => void], OUT = [this.li(null, 'Football · Husky Stadium', G.foot.status(), [G.foot.g && !G.foot.member ? 'Join' : G.foot.member ? 'Team sheet' : 'Play', () => { this.ui.close(); G.foot.join(); }]), this.li(null, 'Barber · The Quad', `Cut students’ hair for money, or get yours cut${G.s.stats.cuts ? `. ${G.s.stats.cuts} cuts, best match ${G.s.stats.bestCut}%` : ''}`, at(ROW.x, ROW.z, 'Barbershop')), this.li(null, 'Pizza run · The Ave', 'Drive, or throw boxes off the roof. Better with a friend', at(SIGN[0], SIGN[1], 'Pizza run'))];
-    const ER = Object.values(SPOTS).map(s => this.li(null, s[2], 'Errand', ['Map', () => { G.game.mark(s[0], s[1], s[2]); this.ui.close(); G.ui.toast(`Marked ${s[2]}`, 'note'); }]));
-    this.list(b, JOBS.map(j => { const why = G.jobs.locked(j); return this.li(null, `${j.n} · ${j.place}`, why || `${usd(j.base)} + ${usd(j.pay)} a point, tip ${usd(j.tip)} at ${j.good}${G.jobs.did(j.id) ? ' · done before' : ''}`, ['Map', () => { G.jobs.mark(j); this.ui.close(); G.ui.toast(`Marked ${j.place}`, 'note'); }]); }).concat(G.secret.stage ? [this.li(null, 'The garage on Jefferson Road', G.secret.status(), at(...G.secret.spot, 'The garage'))] : [], OUT, BO, ER, TR));
+    this.p(b, 'Shifts around campus. Walk up to the entrance and press E. A good score earns a tip.');
+    const at = (x: number, z: number, n: string) => ['Map', () => { G.game.mark(x, z, n); this.ui.close(); G.ui.toast(`Marked ${n}`, 'note'); }] as [string, () => void];
+    this.list(b, JOBS.map(j => { const why = G.jobs.locked(j); return this.li(null, `${j.n} · ${j.place}`, why || `${usd(j.base)} + ${usd(j.pay)} a point, tip ${usd(j.tip)} at ${j.good}${G.jobs.did(j.id) ? ' · done before' : ''}`, ['Map', () => { G.jobs.mark(j); this.ui.close(); G.ui.toast(`Marked ${j.place}`, 'note'); }]); }).concat(G.secret.stage ? [this.li(null, 'The garage on Jefferson Road', G.secret.status(), at(...G.secret.spot, 'The garage'))] : []));
   }
   /** Owned cars (call one, respray it) and the parts fitted to all of them. */
   a_garage(b: HTMLElement) {
-    const mine = SHOP.filter(i => i.kind === 'car' && G.s.owned.includes(i.id)); this.p(b, mine.length ? `Call a car and it parks next to you. New paint costs ${usd(RESPRAY)}.` : 'No cars yet. Jerimiah Motors on Brooklyn sells them, once Jerimiah is back in his lot.');
+    const mine = SHOP.filter(i => i.kind === 'car' && G.s.owned.includes(i.id)); this.p(b, mine.length ? `Call a car and it parks next to you. New paint costs ${usd(RESPRAY)}.` : 'No cars yet. Buy one in the shop when the dealership opens.');
     const R = mine.map(c => { const r = this.li(null, c.n, '', ['Call it', () => { if (G.errands.callCar(c.id)) this.ui.close(); else G.ui.toast('Get out of the car you are in first.', 'warn'); }]), now = G.s.carPaint[c.id] ?? c.car![1]; if (CARS[c.car![0]].paint) { const w = h('div', 'sw'); PAINT.forEach((p, i) => { const k = btn('', () => { if (G.gear.spray(c.id, i)) this.go('garage'); }, i === now ? 'on' : ''); k.style.background = p; k.title = k.ariaLabel = i === now ? 'Current paint' : `Paint ${i + 1} (${usd(RESPRAY)})`; w.append(k); }); r.querySelector('.lt')!.append(w); } else r.querySelector('.lt')!.append(h('small', '', c.note ?? '')); return r; });
     if (mine.length) this.list(b, R.concat(SHOP.filter(i => i.kind === 'tune').map(i => this.goods(i, 'garage'))));
   }
   /** One shop row: buy it, or use what you own (wear, fit, call the pet). */
   private goods(i: Item, back: string) {
-    const s = G.s, own = s.owned.includes(i.id), lock = G.econ.level < i.lvl; if (!own) return this.li(null, `${i.n} · ${usd(i.price)}`, lock ? `Level ${i.lvl}. ${i.note ?? ''}` : i.note ?? '', ['Buy', () => { if (!G.econ.spend(i.price, `Dawgmart: ${i.n}`)) return; s.owned.push(i.id); G.ui.toast(`Bought: ${i.n}`); if (i.kind === 'pet') void G.pets.adopt(i.id.slice(4) as 'crow').then(() => this.app === back && this.go(back, true)); else G.gear.bought(i.id); void G.game.save(); this.go(back, true); }, lock]);
+    const s = G.s, own = s.owned.includes(i.id), lock = G.econ.level < i.lvl; if (!own) return this.li(null, `${i.n} · ${usd(i.price)}`, lock ? `Level ${i.lvl}. ${i.note ?? ''}` : i.note ?? '', ['Buy', () => { if (!G.econ.spend(i.price, `Spartan Market: ${i.n}`)) return; s.owned.push(i.id); G.ui.toast(`Bought: ${i.n}`); if (i.kind === 'pet') void G.pets.adopt(i.id.slice(4) as 'crow').then(() => this.app === back && this.go(back, true)); else G.gear.bought(i.id); void G.game.save(); this.go(back, true); }, lock]);
     if (i.kind === 'pet') { const id = i.id.slice(4) as 'crow', out = s.pet?.id === id; return this.li(null, i.n, out ? 'With you now' : 'At home', [out ? 'Send home' : 'Call', () => void G.pets.out(out ? undefined : id).then(() => this.app === back && this.go(back, true))]); }
     if (!G.gear.slotted(i.id)) return this.li(null, i.n, i.note ?? '', ['Fitted', () => { /* always on */ }, true]); const on = G.gear.on(i.id), w = i.kind === 'outfit' || i.kind === 'silly'; return this.li(null, i.n, on ? 'In use' : i.note ?? '', [on ? 'Take off' : w ? 'Wear' : 'Fit', () => { G.gear.toggle(i.id); this.go(back, true); }]);
   }
   a_shop(b: HTMLElement) {
-    b.append(h('h2', 'bal', usd(G.s.money)), h('p', 'dt', 'Delivered to you right away. Cars are sold at Jerimiah Motors.'));
+    b.append(h('h2', 'bal', usd(G.s.money)), h('p', 'dt', 'Delivered to you right away. Cars are sold separately.'));
     const home = (G.s.kennel ?? []).filter(k => !SHOP.some(i => i.id === 'pet-' + k.id)).map(k => { const out = G.s.pet?.id === k.id; return this.li(null, k.name, out ? 'With you now' : 'At home', [out ? 'Send home' : 'Call', () => void G.pets.out(out ? undefined : k.id).then(() => this.app === 'shop' && this.go('shop', true))]); });
     this.list(b, SHOP.filter(i => i.kind !== 'car').sort((a, c) => a.lvl - c.lvl).map(i => this.goods(i, 'shop')).concat(home));
   }

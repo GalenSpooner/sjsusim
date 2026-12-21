@@ -28,7 +28,7 @@ export function roadAt(x: number, z: number, m = 1.2) { const c = G.world.chunkO
 function grassAt(x: number, z: number) { const c = G.world.chunkOf(x, z); return !!c?.data.a?.some(a => a.k === 'L' && inPoly(x, z, a.p)); }
 
 const LOOPS: [string, number][] = [['Walk_Loop', 24], ['Walk_Formal_Loop', 24], ['Walk_Carry_Loop', 24], ['Jog_Fwd_Loop', 20], ['Idle_Loop', 20], ['Idle_FoldArms_Loop', 20], ['Idle_Talking_Loop', 36], ['Idle_TalkingPhone_Loop', 30], ['Sitting_Idle_Loop', 16], ['Sitting_Talking_Loop', 30], ['Sitting_Desk_Loop', 24], ['Dance_Loop', 24], ['Yes', 24]];
-export const TOPS = ['#ffffff', '#4b2e83', '#b7a57a', '#8fa3b8', '#c94f4f', '#3f5f4a', '#22262b', '#e3d3b4', '#6f8fc9', '#d98a4a', '#9a86c9', '#5b6672', '#cfd8e0', '#7c3f52', '#2f4f7a', '#e8e0ff', '#2f7bea'];
+export const TOPS = ['#ffffff', '#0055a2', '#b7a57a', '#8fa3b8', '#c94f4f', '#3f5f4a', '#22262b', '#e3d3b4', '#6f8fc9', '#d98a4a', '#9a86c9', '#5b6672', '#cfd8e0', '#7c3f52', '#2f4f7a', '#e8e0ff', '#2f7bea'];
 /** Index of the Mongoose blue. Once Bob has his five recruits, one student in ten wears it. */
 export const MONG = TOPS.length - 1; const shade = () => G.s?.firsts.includes('bob:') && Math.random() < .1 ? MONG : (Math.random() * MONG) | 0;
 export interface Agent { v: number; clip: number; ph: number; sp: number; x: number; y: number; z: number; yaw: number; act: 'walk' | 'jog' | 'stand' | 'sit' | 'ride'; e: number; d: 1 | -1; s: number; off: number; vel: number; until: number; tint: number; h: number; ride?: 'bike' | 'scooter'; roll: number; seat?: string; hid: boolean; far: number; on: boolean; grp?: number }

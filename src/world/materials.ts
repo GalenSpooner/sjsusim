@@ -2,17 +2,22 @@
 import * as THREE from 'three';
 import { G } from '../core/ctx';
 import { LAYERS, STYLES, SID } from './spec';
+import { PHOTO_RECTS } from './photo.gen';
 
 /** Shared uniforms. */
-/** Real aerial photographs of the ground, from 3 m a pixel over the city to 130 m a pixel at the horizon. Everything past the streets around you is coloured from these. */
+/** Real aerial photographs of the ground around San Jose, from about 2 m a pixel over the campus to 130 m a pixel at the horizon. Tile positions come from photo.gen.ts, written by tools/sjsu/build_photos.py. */
 export const PHOTOS = { pA: { value: null as THREE.Texture | null }, pB: { value: null as THREE.Texture | null }, pC: { value: null as THREE.Texture | null }, pD: { value: null as THREE.Texture | null }, pR: { value: null as THREE.Texture | null } };
 const blank = new THREE.DataTexture(new Uint8Array([70, 80, 58, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true; for (const k of Object.values(PHOTOS)) k.value = blank;
 /** The build turns the JPEG photographs into WebP, with a half size copy of the campus one for medium and low quality. */
 export function photoUrl(n: string, full = G.set?.quality === 'high', base = '') { return import.meta.env.DEV ? `${base}data/photo_${n}.jpg` : `${base}data/photo_${n}${n === 'a' && !full ? '2' : ''}.webp`; }
 export async function loadPhotos(r: THREE.WebGLRenderer) { const L = new THREE.TextureLoader(), one = async (k: keyof typeof PHOTOS, n: string) => { const t = await L.loadAsync(photoUrl(n)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); r.initTexture(t); PHOTOS[k].value = t; }; await one('pA', 'a'); void (async () => { for (const [k, n] of [['pB', 'b'], ['pC', 'c'], ['pD', 'd'], ['pR', 'r']] as const) await one(k, n); })(); }
+const F1 = (v: number) => v.toFixed(1);
+const rectGL = (r: { x: number; z: number; s: number }) => `(p-vec2(${F1(r.x)},${F1(r.z)}))/${F1(r.s)}`;
+const [PA, PB, PC, PD, PR] = [PHOTO_RECTS.a, PHOTO_RECTS.b, PHOTO_RECTS.c, PHOTO_RECTS.d, PHOTO_RECTS.r];
+const [ZA, ZB, ZC, ZD, ZR] = [PA.s, PB.s, PC.s, PD.s, PR.s].map(F1);
 export const PHOTO = `uniform sampler2D pA,pB,pC,pD,pR;float pe(vec2 v){return 1.-smoothstep(.47,.497,max(abs(v.x),abs(v.y)));}
-vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=(p-vec2(-256.,1280.))/11264.,r=(p-vec2(42367.9,89023.))/30000.;float ea=pe(a),er=pe(r);vec3 c;
- if(ea>.999)c=textureGrad(pA,a+.5,gx/11264.,gy/11264.).rgb;else if(er>.999)c=textureGrad(pR,r+.5,gx/30000.,gy/30000.).rgb;else{float eb=pe(p/25600.),ec=pe(p/80000.);c=eb>.999?vec3(0.):textureGrad(pD,p/260000.+.5,gx/260000.,gy/260000.).rgb;if(ec>0.)c=mix(c,textureGrad(pC,p/80000.+.5,gx/80000.,gy/80000.).rgb,ec);if(eb>0.)c=mix(c,textureGrad(pB,p/25600.+.5,gx/25600.,gy/25600.).rgb,eb);if(ea>0.)c=mix(c,textureGrad(pA,a+.5,gx/11264.,gy/11264.).rgb,ea);if(er>0.)c=mix(c,textureGrad(pR,r+.5,gx/30000.,gy/30000.).rgb,er);}
+vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=${rectGL(PA)},r=${rectGL(PR)};float ea=pe(a),er=pe(r);vec3 c;
+ if(ea>.999)c=textureGrad(pA,a+.5,gx/${ZA},gy/${ZA}).rgb;else if(er>.999)c=textureGrad(pR,r+.5,gx/${ZR},gy/${ZR}).rgb;else{vec2 b=${rectGL(PB)},c2=${rectGL(PC)},d=${rectGL(PD)};float eb=pe(b),ec=pe(c2);c=eb>.999?vec3(0.):textureGrad(pD,d+.5,gx/${ZD},gy/${ZD}).rgb;if(ec>0.)c=mix(c,textureGrad(pC,c2+.5,gx/${ZC},gy/${ZC}).rgb,ec);if(eb>0.)c=mix(c,textureGrad(pB,b+.5,gx/${ZB},gy/${ZB}).rgb,eb);if(ea>0.)c=mix(c,textureGrad(pA,a+.5,gx/${ZA},gy/${ZA}).rgb,ea);if(er>0.)c=mix(c,textureGrad(pR,r+.5,gx/${ZR},gy/${ZR}).rgb,er);}
  float l=dot(c,vec3(.3,.5,.2));c=mix(vec3(l),c,1.12)*vec3(1.42,1.30,.98);return min(c,vec3(.86));}`;
 export const U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSnow: { value: 0 } };
 const GROUND = ['asphalt', 'g_concrete', 'redsq', 'soil', 'grass', 'gravel'];

@@ -1,4 +1,4 @@
-# Putting UW Simulator online for $0
+# Putting SJSU Simulator online for $0
 
 You will use GitHub (holds the code), Oracle Cloud Always Free (runs the game), DuckDNS (free address) and Caddy (free HTTPS, which voice chat needs).
 
@@ -6,17 +6,17 @@ Do the steps in order. Blocks marked **PC** run in PowerShell on your computer. 
 
 ## 1. Get your own copy of the code
 
-Make a free account at https://github.com, open https://github.com/TheAgencyMGE/uw-simulator and click **Fork**. Then put it on your computer.
+Make a free account at https://github.com, open https://github.com/GalenSpooner/sjsusim and click **Fork**. Then put it on your computer.
 
 **PC.**
 
 ```powershell
-git clone https://github.com/YOUR_GITHUB_NAME/uw-simulator.git $HOME\Documents\uw-simulator
+git clone https://github.com/YOUR_GITHUB_NAME/sjsusim.git $HOME\Documents\sjsusim
 ```
 
 ## 2. Make the free server
 
-1. Sign up at https://www.oracle.com/cloud/free/. It asks for a card to check who you are. Pick a home region near your players (US West for Seattle). You cannot change it later.
+1. Sign up at https://www.oracle.com/cloud/free/. It asks for a card to check who you are. Pick a home region near your players (US West for San Jose). You cannot change it later.
 2. In the console, open **Compute**, **Instances**, **Create instance**.
 3. Image: **Canonical Ubuntu 24.04**.
 4. Shape: **Ampere**, `VM.Standard.A1.Flex`, **2 OCPUs, 12 GB**. Check it says **Always Free-eligible**.
@@ -73,8 +73,8 @@ sudo apt update && sudo apt install -y caddy
 **Server.**
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_NAME/uw-simulator.git
-cd uw-simulator
+git clone https://github.com/YOUR_GITHUB_NAME/sjsusim.git
+cd sjsusim
 npm ci --include=dev
 npm run build
 ```
@@ -101,21 +101,21 @@ END
 **Server.** This starts the game on boot and restarts it if it crashes.
 
 ```bash
-sudo tee /etc/systemd/system/uwsim.service >/dev/null <<'END'
+sudo tee /etc/systemd/system/sjsusim.service >/dev/null <<'END'
 [Unit]
-Description=UW Simulator
+Description=SJSU Simulator
 After=network.target
 
 [Service]
 User=ubuntu
-WorkingDirectory=/home/ubuntu/uw-simulator
+WorkingDirectory=/home/ubuntu/sjsusim
 ExecStart=/usr/bin/node --env-file=.env server/index.js
 Restart=always
 
 [Install]
 WantedBy=multi-user.target
 END
-sudo systemctl enable --now uwsim
+sudo systemctl enable --now sjsusim
 sleep 3
 curl http://127.0.0.1:3000/health
 ```
@@ -125,7 +125,7 @@ The last line should print `"status":"ok"`.
 ## 9. Get the free address
 
 1. Go to https://www.duckdns.org and sign in with GitHub.
-2. Type a name, for example `uwsim`, and click **add domain**.
+2. Type a name, for example `sjsusim`, and click **add domain**.
 3. In **current ip**, paste your server's public IP and click **update ip**.
 
 ## 10. Turn on HTTPS
@@ -143,22 +143,22 @@ If it does not load, check step 3, the two `iptables` lines in step 4, and `sudo
 
 ## 11. Test before you share it
 
-**PC.** This sends 100 fake players. Let it run for two minutes, then press Ctrl+C.
+**PC.** This sends 50 fake players. Let it run for two minutes, then press Ctrl+C.
 
 ```powershell
-cd $HOME\Documents\uw-simulator
+cd $HOME\Documents\sjsusim
 npm install
-node tests/bots.mjs 100 '""' https://YOURNAME.duckdns.org
+node tests/bots.mjs 50 '""' https://YOURNAME.duckdns.org
 ```
 
 While it runs, type `top` on the server. If the `node` line stays under about 70% CPU, you have room. Join yourself from your phone and check that movement is smooth.
 
-To try the lock, set `MAX_PLAYERS=20` in `.env`, run `sudo systemctl restart uwsim`, run the test again, and open your link. You should see "Game is full". Set it back to 200 and restart.
+To try the lock, set `MAX_PLAYERS=20` in `.env`, run `sudo systemctl restart sjsusim`, run the test again, and open your link. You should see "Game is full". Set it back to 200 and restart.
 
 ## Launch day
 
 - Watch `https://YOURNAME.duckdns.org/health`. It shows `players` and `waiting`.
-- Watch errors with `sudo journalctl -u uwsim -f`.
+- Watch errors with `sudo journalctl -u sjsusim -f`.
 - Raise `MAX_PLAYERS` only if `top` shows spare CPU. Above 240, also add `MAX_SERVERS=` with at least `MAX_PLAYERS` divided by 20.
 - Do not restart during busy hours. A restart empties every campus, and open games reconnect.
 
@@ -167,7 +167,7 @@ To try the lock, set `MAX_PLAYERS=20` in `.env`, run `sudo systemctl restart uws
 **PC.**
 
 ```powershell
-cd $HOME\Documents\uw-simulator
+cd $HOME\Documents\sjsusim
 git add .
 git commit -m "DESCRIBE THE CHANGE"
 git push
@@ -176,7 +176,7 @@ git push
 **Server.**
 
 ```bash
-cd ~/uw-simulator && git pull && npm ci --include=dev && npm run build && sudo systemctl restart uwsim
+cd ~/sjsusim && git pull && npm ci --include=dev && npm run build && sudo systemctl restart sjsusim
 ```
 
 ## Optional: a real domain (about $1.50 the first year)

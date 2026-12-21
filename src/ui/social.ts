@@ -8,7 +8,7 @@ import { btn, h, miles, paged } from './dom';
 export interface Line { who: string; t: string; me: boolean; at: number; /** A button behind the text. It stays while on() is true. */ act?: { t: string; go: () => void; on: () => boolean } }
 const svg = (d: string, w = 2) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const MIC = 'M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21', OFF = MIC + 'M4 4l16 16';
-const COL = ['#4b2e83', '#4b2e83', '#4b2e83', '#4b2e83', '#8a5a1c', '#4b2e83', '#8c3b6b'];
+const COL = ['#0055a2', '#0055a2', '#0055a2', '#0055a2', '#8a5a1c', '#0055a2', '#8c3b6b'];
 export const face = (n: string) => { const e = h('div', 'av', n.replace(/^(Dr\.|Officer) /, '').split(' ').map(q => q[0]).slice(0, 2).join('').toUpperCase()); e.style.background = COL[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % COL.length]; return e; };
 /** Puts the link to this campus on the clipboard. */
 export async function invite() { const l = G.net.link(); try { await navigator.clipboard.writeText(l); G.ui.toast('Invite link copied'); } catch { G.ui.toast(`Your invite link: ${l}`, 'note'); } }

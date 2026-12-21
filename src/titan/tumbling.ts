@@ -25,7 +25,7 @@ function wearBand(p: Person, b: THREE.Group, k = 1) { p.root.updateMatrixWorld(t
 
 export class Tumbling {
   ph: Ph = 'idle'; gear!: Gear; /** 0 to 1: how red the sky is. */ red = 0;
-  private zoke: Person | null = null; private zb = band('#e8c547'); private bang!: THREE.Sprite; private spot = { x: 0, y: 0, z: 0 };
+  private zoke: Person | null = null; private zb = band('#e5a823'); private bang!: THREE.Sprite; private spot = { x: 0, y: 0, z: 0 };
   private foes: Colossus[] = []; private bus: THREE.Group | null = null; private jobs: Job[] = []; private skip = 1;
   private cam: { p: THREE.Vector3; t: THREE.Vector3; fov: number } | null = null; private shake = 0;
   private hp = 3; private safe = 0; private step = 0; private stepT = 0; private hud = h('ttn'); private obj = h('ttnobj'); private stat = h('ttnstat'); private gas = h('ttngas'); private tip = h('ttntip'); private cap = h('ttncap'); private bars = h('ttnbars'); private over = h('ttnover');
@@ -37,7 +37,7 @@ export class Tumbling {
     const ui = document.querySelector('#ui')!; this.gas.append(document.createElement('i')); this.hud.append(this.obj, this.stat, this.gas); ui.append(this.hud, this.tip, this.bars, this.cap, this.over);
     for (const e of [this.hud, this.tip, this.bars, this.cap, this.over]) e.hidden = true;
     this.gear = new Gear();
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.fillStyle = '#e8c547'; x.strokeStyle = '#2b1d4d'; x.lineWidth = 8; x.font = '900 58px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('!', 32, 34); x.fillText('!', 32, 34);
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; x.fillStyle = '#e5a823'; x.strokeStyle = '#0b3a66'; x.lineWidth = 8; x.font = '900 58px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('!', 32, 34); x.fillText('!', 32, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); this.bang.scale.setScalar(.7); this.bang.visible = false; this.zb.visible = false; G.scene.add(this.bang, this.zb, this.water); this.water.position.set(SEA_X, SEA, SEA_Z); this.water.visible = false;
   }
   /** Zoke waits on the Quad. */
