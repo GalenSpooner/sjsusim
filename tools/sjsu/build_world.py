@@ -18,6 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from common import DATA, HMIN, HS, SRC
+from looks import apply_looks
 
 CHUNK = 128
 
@@ -86,6 +87,7 @@ def main() -> None:
         row = {k: b[k] for k in ("i", "p", "g", "gm", "e", "tp", "r", "s", "c", "rc", "f") if k in b}
         if b.get("n"):
             row["n"] = b["n"]
+        apply_looks(row)
         cx, cz = centroid(row["p"])
         chunk_data[(math.floor(cx / CHUNK), math.floor(cz / CHUNK))]["b"].append(row)
         name = row.get("n") or ""
@@ -101,6 +103,10 @@ def main() -> None:
             chunk_data[key]["r"].append(r)
 
     for a in seed["areas"]:
+        # The seed marks OSM grass, parks and lawns as 'G', but the ground shader draws 'G' as gravel
+        # and 'T' as green turf. Send San Jose's lawns and parks through as turf so Tower Lawn is grass.
+        if a["k"] == "G":
+            a = {**a, "k": "T"}
         for key in chunks_for(a["p"]):
             chunk_data[key]["a"].append(a)
 

@@ -287,3 +287,26 @@ Still open for the next pass:
 - Tier 2 building looks, street furniture, crossings, signals.
 - SJSU activities (Phase 4) and mobile/touch controls.
 - Look at the landmarks close up in a real browser and tune proportions and colors.
+
+### 2026-12-21: buildings pass
+
+Problem found: every building in the streamed map used one of nine styles with a fixed colour and a flat roof. 1,348 of 1,952 buildings were the same brown brick box (`brickmod`, `#a9795f`), all 1,952 had flat roofs, and only 11 wall colours existed in total. The 7 hand-made landmarks left the rest of campus as plain grey or brown boxes. The Tower Hall clock tower roof cone was also built upside down (`CylinderGeometry` radii swapped), and OSM grass/park areas were sent to the shader through the code that draws gravel, so Tower Lawn was tan.
+
+Done in this pass:
+
+- **Look table and palette (`tools/sjsu/looks.py`, called by `build_world.py`):**
+  - Real look entries for 35 SJSU campus buildings (wall style, wall colour, roof colour, roof type, corrected floors and height) and 6 other named places. Example: Duncan Hall now an 8-storey pale precast block at 25.5 m, Joe West Hall 12 storeys at 36.9 m, Campus Village A/B/C brick-toned with grey roofs, Clark Hall precast, ISB and the Rec Center concrete bands with cool roofs, Spartan Memorial and Dwight Bentel Hall red brick with terracotta roofs.
+  - Every other building gets a deterministic San Jose palette and style by height, floor count and id: stucco shops, brick and concrete mid-rises, panel and dark-glass towers, garages, metal sheds. Houses get stucco walls and shingle gable roofs.
+  - Pitched roofs on rectangular footprints: hipped terracotta tile roofs for old brick halls and churches, gabled shingle roofs for houses (minimum fill ratio so L-shaped plans stay flat). Heights and ridge heights follow the engine's roof record (`rh` is absolute height above ground).
+  - Result in the data: 102 wall colours (was 11), 160 pitched roofs (was 0), `brickmod` 359 (was 1,348), `store` 597, `house` 350, `concrete` 187, `precast` 166, `panel` 148, plus brickold, industrial, parking garages, dark glass, stone and concrete bands.
+- **Lawns:** OSM grass and park areas ('G') are written as turf ('T') for San Jose, because the ground shader draws 'G' as gravel and 'T' as green turf. Tower Lawn, Library Lawn and downtown parks are green now.
+- **Landmarks:** added Hammer Theatre Center (bright blue playhouse with glazed front, canopy and sign pylon; OSM id 10036) and Spartan Memorial (stucco chapel with hipped red tile roof, arched doorway and side bell tower; OSM id 10030); both OSM boxes are now in `REPLACED`. Fixed the inverted pyramid roof on the Tower Hall clock tower. 9 landmarks in total.
+- **Data rebuild:** `python3 tools/sjsu/build_world.py` then `build_terrain.py` (data still lifts to real ground 22.30-38.60 m); `npm run check` and `npm run build` pass.
+
+Checked in the cloud browser (software graphics, production build):
+
+- Title screen: Tower Hall now has the correct pointed tile roof and finial, green lawn, and a varied skyline of brick, concrete and dark-glass buildings behind.
+- In play: spawned on green Tower Lawn with the brick path, Tower Hall, benches and a student; HUD and minimap normal.
+- Not checked: the new Hammer Theatre and Spartan Memorial models close up, the other campus buildings from the street, and frame rate on a real GPU.
+
+Still open: close-up tuning of the remaining campus buildings (South Hall in OSM is the Convention Center, not an SJSU building; Morris Dailey Auditorium and the Spartan Complex have no separate OSM footprint), Tier 3 street furniture and signals, SJSU activities, removal of the legacy UW modes.

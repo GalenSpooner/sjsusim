@@ -138,7 +138,7 @@ function towerHall(T: Terrain): Landmark {
   }
   // tile pyramid and bronze finial
   k.box(12.9, .34, 12.9, { p: [tx, 32.3, tz], c: TILE2, g: .85 });
-  k.cyl(8.95, 0, 8.6, { p: [tx, 36.75, tz], r: [0, Math.PI / 4, 0], c: TILE, g: .82 }, 4);
+  k.cyl(0, 8.95, 8.6, { p: [tx, 36.75, tz], r: [0, Math.PI / 4, 0], c: TILE, g: .82 }, 4);
   k.cyl(1.05, .7, .8, { p: [tx, 41.1, tz], c: STONE, g: .82 }, 12); k.cyl(.3, .2, 1.5, { p: [tx, 42.1, tz], c: BRONZE, g: .35, m: .5 }, 10); k.sph(.46, { p: [tx, 43.15, tz], c: BRONZE, g: .32, m: .55 }, 14);
   const extras: THREE.Object3D[] = [];
   for (const [px, pz, ry] of [[tx, tz + 5.5, 0], [tx, tz - 5.5, Math.PI], [tx + 5.5, tz, Math.PI / 2], [tx - 5.5, tz, -Math.PI / 2]] as const) { const m = clockPlane(); m.position.set(px, 29.55, pz); m.rotation.y = ry; extras.push(m); }
@@ -345,9 +345,88 @@ function businessTower(T: Terrain): Landmark {
   return done(f, 26, 1300);
 }
 
+/** 8. Hammer Theatre Center: bright blue modern playhouse on the Paseo, with a glazed front, thin canopy and a tall navy sign pylon. */
+function hammerTheatre(T: Terrain): Landmark {
+  const f = frame('SJSU Hammer Theatre Center', -572.7, 389.8, T, 62), k = f.k;
+  const BLUE = '#1c5ca8', BLUE2 = '#164b8b', NAVY = '#0e2f5c', GLASS = '#22323d', GLASS2 = '#2f4656', STEEL = '#8d969d', LIGHT = '#d9d7d0', ROOF = '#8f8d88', H = 16.5, D = 32, W = 44;
+  k.box(W + 2, .5, D + 2, { p: [0, .25, 0], c: LIGHT, g: .82 });
+  k.box(W, H, D, { p: [0, H / 2 + .5, 0], c: BLUE, g: .55 });
+  for (const y of [4.6, 9.0, 13.4]) k.box(W + .24, .24, D + .24, { p: [0, y, 0], c: BLUE2, g: .5 });
+  k.box(W + .7, .7, D + .7, { p: [0, H + .85, 0], c: BLUE2, g: .5 });
+  k.box(W - 2, .12, D - 2, { p: [0, H + 1.24, 0], c: ROOF, g: .9 });
+  k.box(18, 2.4, 12, { p: [-6, H + 2.5, -5], c: STEEL, g: .5, m: .3 });
+  for (const x of [-2, 2]) k.box(3.6, 1.5, 3.2, { p: [x + 4, H + 1.95, 4], c: STEEL, g: .5, m: .25 });
+  // glazed front on the -z side: curtain wall, mullions, doors and canopy
+  k.box(30, 8.8, .36, { p: [2, 5.9, -D / 2 - .05], c: GLASS, g: .12, m: .6, e: .09 });
+  for (let x = -13; x <= 17.1; x += 3) k.box(.22, 9.0, .42, { p: [x, 5.9, -D / 2 - .2], c: STEEL, g: .35, m: .6 });
+  for (const y of [4.35, 7.3, 10.04]) k.box(30.2, .24, .42, { p: [2, y, -D / 2 - .2], c: STEEL, g: .35, m: .6 });
+  k.box(7.6, 3.5, .3, { p: [2, 2.3, -D / 2 - .12], c: '#16212a', g: .12, m: .5, e: .1 });
+  for (const x of [-1.8, 2, 5.8]) k.box(.16, 3.5, .36, { p: [x, 2.3, -D / 2 - .22], c: STEEL, g: .35, m: .65 });
+  k.box(32, .45, 7, { p: [2, 7.2, -D / 2 - 3.4], c: LIGHT, g: .6, m: .15 });
+  k.box(32.2, .95, .32, { p: [2, 6.72, -D / 2 - 6.95], c: BLUE2, g: .5 });
+  k.box(32.2, .16, .34, { p: [2, 6.17, -D / 2 - 6.96], c: GOLD, g: .42, m: .3 });
+  for (const x of [-10.5, 14.5]) k.box(.42, 6.7, .42, { p: [x, 3.85, -D / 2 - 6.2], c: STEEL, g: .4, m: .55 });
+  // upper side glazing and a tall sign pylon on the street corner
+  for (const [x, s] of [[-W / 2 - .06, -1], [W / 2 + .06, 1]] as const) {
+    k.box(.36, 3.4, 20, { p: [x, 10.8, 1], c: GLASS2, g: .12, m: .58, e: .05 });
+    for (let z = -8; z <= 10.1; z += 4.5) k.box(.42, 3.5, .2, { p: [x + s * .08, 10.8, z], c: STEEL, g: .35, m: .6 });
+  }
+  k.box(1.6, 12.5, 1.6, { p: [-W / 2 - 1.0, 6.8, -D / 2 - 1.2], c: NAVY, g: .45 });
+  k.box(1.9, .35, 1.9, { p: [-W / 2 - 1.0, 13.25, -D / 2 - 1.2], c: GOLD, g: .42, m: .3 });
+  const extras: THREE.Object3D[] = [];
+  const big = signMesh('HAMMER THEATRE', 22, 1.7, '#0d3b73'); if (big) { big.position.set(2, 12.3, -D / 2 - .16); big.rotation.y = Math.PI; extras.push(big); }
+  const blade = signMesh('HAMMER', 8, 1.3, '#0d3b73'); if (blade) { blade.position.set(-W / 2 - 1.0, 11.6, -D / 2 - 2.05); blade.rotation.y = Math.PI; extras.push(blade); }
+  hit(f, 0, 0, 0, W + .9, H + 1.2, D + .9); hit(f, 2, -D / 2 - 3.4, 6.0, 32, 1.5, 7); hit(f, -W / 2 - 1.0, -D / 2 - 1.2, 0, 1.8, 13.6, 1.8);
+  return done(f, 36, 1600, extras);
+}
+
+/** 9. Spartan Memorial: small Spanish Revival campus chapel in warm stucco, hipped red tile roof, arched doorway and a side bell tower. */
+function spartanMemorial(T: Terrain): Landmark {
+  const f = frame('SJSU Spartan Memorial', -296.6, 337.2, T, 51), k = f.k;
+  const ST = '#d8c6a4', ST2 = '#c8b48f', STONE = '#d5c7ab', STONE2 = '#bfae90', TRIM = '#ece0c6', TILE = '#9c4b30', TILE2 = '#81391f', GLASS = '#2b3238', BRONZE = '#6b5a3a';
+  // paved forecourt and low planters
+  k.box(27, .22, 18, { p: [0, .1, 0], c: STONE, g: .9 });
+  for (const x of [-3.2, 3.2]) k.box(4.6, .55, 1.6, { p: [x, .45, -9.2], c: STONE2, g: .88 });
+  // nave
+  k.box(16.2, .9, 9.0, { p: [0, .55, 0], c: STONE2, g: .86 });
+  k.box(15.6, 4.9, 8.4, { p: [0, 3.1, 0], c: ST, g: .86 });
+  k.box(16.3, .42, 9.1, { p: [0, 5.7, 0], c: TRIM, g: .8 });
+  k.add(hipGeo(17.0, 9.9, 3.0), { p: [0, 5.9, 0], c: TILE, g: .84 });
+  k.box(6.4, .22, .34, { p: [0, 8.92, 0], c: TILE2, g: .85 });
+  // front porch and arched doorway on -z
+  k.box(6.0, 4.4, 1.5, { p: [0, 2.5, -4.65], c: ST2, g: .86 });
+  gable(k, 6.6, 1.5, 1.9, { c: TILE, p: [0, 5.95, -4.4] });
+  k.box(2.6, 3.3, .2, { p: [0, 2.05, -5.45], c: '#2b221c', g: .5, m: .15 });
+  k.tor(1.3, .2, { p: [0, 3.7, -5.52], r: [0, 0, 0], c: STONE, g: .82 }, Math.PI);
+  for (const sx of [-1, 1]) { k.box(.42, 3.6, .5, { p: [sx * 1.75, 2.15, -5.5], c: TRIM, g: .82 }); k.box(.62, .28, .66, { p: [sx * 1.75, 4.05, -5.52], c: STONE, g: .82 }); }
+  k.box(3.4, .3, .8, { p: [0, .5, -5.9], c: STONE2, g: .86 }); k.box(4.2, .3, .8, { p: [0, .2, -6.4], c: STONE, g: .86 });
+  k.cyl(.95, .95, .16, { p: [0, 5.0, -4.98], r: [Math.PI / 2, 0, 0], c: STONE, g: .82 }, 18); k.cyl(.62, .62, .18, { p: [0, 5.0, -5.02], r: [Math.PI / 2, 0, 0], c: GLASS, g: .14, m: .5 }, 16);
+  // tall arched windows along the walls
+  for (const oz of [-1, 1] as const) for (const x of [-5.2, -1.8, 1.8, 5.2]) {
+    if (oz < 0 && Math.abs(x) < 3) continue;
+    winZ(k, x, 3.25, oz * 4.2, 1.05, 2.1, oz, GLASS, TRIM);
+    k.cyl(.66, .66, .14, { p: [x, 4.55, oz * 4.34], r: [Math.PI / 2, 0, 0], c: GLASS, g: .14, m: .5 }, 14);
+    k.box(.16, 2.3, .1, { p: [x, 3.25, oz * 4.4], c: TRIM, g: .75 }); k.box(1.25, .16, .1, { p: [x, 3.25, oz * 4.4], c: TRIM, g: .75 });
+  }
+  // bell tower (campanario) at one end
+  k.box(2.9, 9.2, 2.9, { p: [6.5, 4.7, 0], c: ST, g: .86 });
+  k.box(3.2, .34, 3.2, { p: [6.5, 8.5, 0], c: TRIM, g: .8 });
+  k.box(2.45, 2.7, 2.45, { p: [6.5, 10.0, 0], c: ST2, g: .86 });
+  for (const s of [0, 1]) for (const t of [-1, 1]) {
+    const w = t * 1.06;
+    if (s === 0) k.box(1.05, 1.8, .14, { p: [6.5 + w, 9.85, t * 1.24], c: '#231d19', g: .5 });
+    else k.box(.14, 1.8, 1.05, { p: [6.5 + t * 1.24, 9.85, w], c: '#231d19', g: .5 });
+  }
+  k.box(2.9, .34, 2.9, { p: [6.5, 11.5, 0], c: TRIM, g: .8 });
+  k.cyl(0, 2.05, 2.3, { p: [6.5, 12.8, 0], r: [0, Math.PI / 4, 0], c: TILE, g: .84 }, 4);
+  k.box(.14, 1.5, .14, { p: [6.5, 14.5, 0], c: BRONZE, g: .5, m: .3 }); k.box(.82, .14, .14, { p: [6.5, 14.78, 0], c: BRONZE, g: .5, m: .3 });
+  hit(f, 0, 0, 0, 16.5, 6.2, 9.2); hit(f, 0, -5.0, 0, 6.2, 6.0, 2.2); hit(f, 6.5, 0, 0, 3.0, 14.8, 3.0);
+  return done(f, 22, 1200);
+}
+
 /** All hand-built SJSU landmarks, positioned in world space. Colliders are world-space triangles for World to stream. */
 export function sjsuLandmarks(terrain: Terrain): Landmark[] {
-  return [towerHall(terrain), mlkLibrary(terrain), studentUnion(terrain), washingtonSquare(terrain), eventCenter(terrain), boccardo(terrain), businessTower(terrain)];
+  return [towerHall(terrain), mlkLibrary(terrain), studentUnion(terrain), washingtonSquare(terrain), eventCenter(terrain), boccardo(terrain), businessTower(terrain), hammerTheatre(terrain), spartanMemorial(terrain)];
 }
 
 /** Older entry point, kept so callers that only want the models drawn can still use it. */

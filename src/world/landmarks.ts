@@ -10,7 +10,7 @@ import type { Terrain } from './types';
 const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
 const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
 /** OSM-derived building ids replaced entirely by a model here. */
-export const REPLACED = [4377, SAE_ID, 10003, 10025, 10027, 10021, 10009, 10007, 10028];
+export const REPLACED = [4377, SAE_ID, 10003, 10025, 10027, 10021, 10009, 10007, 10028, 10036, 10030];
 export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
 
 export function archMesh(g: Geo, mat: THREE.Material, shadow = true) {
