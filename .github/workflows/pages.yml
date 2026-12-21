@@ -1,0 +1,53 @@
+name: Deploy GitHub Pages
+
+# GitHub Pages serves the site from the gh-pages branch. This workflow builds
+# main and publishes dist/ to gh-pages after every push to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Actions are pinned to a commit, so a moved or hijacked tag cannot change what runs. Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Publish dist to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 "$REPO_URL" gh-pages
+          rm -rf .site
+          git worktree add --detach .site FETCH_HEAD
+          find .site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a dist/. .site/
+          touch .site/.nojekyll
+          git -C .site add -A
+          if git -C .site diff --cached --quiet; then
+            echo "Site is already up to date."
+            exit 0
+          fi
+          git -C .site commit -q -m "Deploy site from ${COMMIT_SHA}"
+          git -C .site push "$REPO_URL" HEAD:gh-pages
