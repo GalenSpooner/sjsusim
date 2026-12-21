@@ -84,9 +84,77 @@ function clockPlane(): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 4.3), clockMat); return m;
 }
 
+/** Extruded prism from a flat local polygon [x, z], from y = 0 to y = H. */
+function prismGeo(pts: [number, number][], H: number): THREE.BufferGeometry {
+  const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g;
+}
+/** Flat polygon cap in the local x-z plane at y = 0, optionally scaled about (cx, cz) for a roof inset. */
+function flatGeo(pts: [number, number][], s = 1, cx = 0, cz = 0): THREE.BufferGeometry {
+  const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * s, -(cz + (z - cz) * s))));
+  const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g;
+}
+interface Edge { a: [number, number]; b: [number, number]; L: number; dx: number; dz: number; nx: number; nz: number; mx: number; mz: number }
+/** Edges of a local polygon with unit tangent and outward normal (from the polygon winding). */
+function edges(pts: [number, number][]): Edge[] {
+  let A = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; A += a[0] * b[1] - b[0] * a[1]; }
+  const sg = A < 0 ? -1 : 1;
+  return pts.map((a, i) => {
+    const b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    return { a, b, L, dx: dx / L, dz: dz / L, nx: sg * dz / L, nz: -sg * dx / L, mx: (a[0] + b[0]) / 2, mz: (a[1] + b[1]) / 2 };
+  });
+}
+/** Panel along edge e from u0 to u1 (metres from a), at height y, offset out along the outward normal. */
+function panel(k: Kit, e: Edge, u0: number, u1: number, y: number, h: number, t: number, out: number, c: string, o: { g?: number; m?: number; e?: number } = {}) {
+  const lo = Math.min(u0, u1), hi = Math.max(u0, u1), um = (lo + hi) / 2, len = hi - lo;
+  if (len <= 0.01) return;
+  k.box(len, h, t, { p: [e.a[0] + e.dx * um + e.nx * out, y, e.a[1] + e.dz * um + e.nz * out], r: [0, Math.atan2(-e.dz, e.dx), 0], c, ...o });
+}
+/** Band around a set of edges. */
+function bands(k: Kit, es: Edge[], y: number, h: number, t: number, out: number, c: string, o: { g?: number; m?: number; e?: number } = {}) { for (const e of es) panel(k, e, 0, e.L, y, h, t, out, c, o); }
+/** Row of framed windows along an edge, between margin and L - margin. */
+function winRow(k: Kit, e: Edge, y: number, w: number, h: number, gap: number, margin: number, glass: string, trim?: string) {
+  const span = e.L - 2 * margin; if (span < w * 0.8) return;
+  const n = Math.max(1, Math.floor((span + gap) / (w + gap))), step = n > 1 ? (span - w) / (n - 1) : 0;
+  for (let i = 0; i < n; i++) {
+    const u = margin + w / 2 + i * step;
+    if (trim) panel(k, e, u - w / 2 - .26, u + w / 2 + .26, y, h + .46, .18, .05, trim, { g: .78 });
+    panel(k, e, u - w / 2, u + w / 2, y, h, .12, .14, glass, { g: .14, m: .5, e: .07 });
+  }
+}
+/** Glazed curtain strip with top/bottom rails and mullions. */
+function curtain(k: Kit, e: Edge, u0: number, u1: number, y0: number, y1: number, glass: string, mull: string, step = 2.8, out = .06) {
+  const lo = Math.min(u0, u1), hi = Math.max(u0, u1), ym = (y0 + y1) / 2, h = y1 - y0, len = hi - lo; if (len < .5 || h < .5) return;
+  panel(k, e, lo, hi, ym, h, .18, out + .1, glass, { g: .12, m: .58, e: .07 });
+  panel(k, e, lo, hi, y1 - .17, .34, .28, out + .16, mull, { g: .35, m: .6 });
+  panel(k, e, lo, hi, y0 + .17, .34, .28, out + .16, mull, { g: .35, m: .6 });
+  const n = Math.max(1, Math.round(len / step));
+  for (let i = 0; i <= n; i++) { const u = lo + len * i / n; panel(k, e, u - .13, u + .13, ym, h + .08, .32, out + .18, mull, { g: .35, m: .6 }); }
+}
+/** Vertical piers at even spacing along an edge. */
+function piers(k: Kit, e: Edge, step: number, w: number, y0: number, y1: number, t: number, out: number, c: string, end = true) {
+  const n = Math.max(1, Math.round(e.L / step));
+  for (let i = 0; i <= n; i++) { if (!end && (i === 0 || i === n)) continue; const u = e.L * i / n; panel(k, e, u - w / 2, u + w / 2, (y0 + y1) / 2, y1 - y0, t, out, c, { g: .8 }); }
+}
+/** World-space collision for a local polygon: walls on every edge plus a flat roof. */
+function colPoly(f: Frame, pts: [number, number][], H: number) {
+  const wp: number[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [lx, lz] = pts[i], [mx, mz] = pts[(i + 1) % pts.length];
+    const ax = f.x + lx * f.c - lz * f.s, az = f.z + lx * f.s + lz * f.c, bx = f.x + mx * f.c - mz * f.s, bz = f.z + mx * f.s + mz * f.c;
+    f.col.wall(ax, az, bx, bz, f.gy, f.gy + H); wp.push(ax, az);
+  }
+  f.col.flat(wp, undefined, f.gy + H);
+}
+/** A canvas sign placed on an edge facing outward. */
+function signOn(extras: THREE.Object3D[], e: Edge, u: number, y: number, out: number, text: string, w: number, h: number, bg = BLUE, fg = '#ffffff') {
+  const m = signMesh(text, w, h, bg, fg); if (!m) return;
+  m.position.set(e.a[0] + e.dx * u + e.nx * out, y, e.a[1] + e.dz * u + e.nz * out); m.rotation.y = Math.atan2(e.nx, e.nz); extras.push(m);
+}
+
 /** 1. Tower Hall: Spanish Revival body in warm stucco with red tile roofs, a front arcade, end pavilions and the square clock tower. */
 function towerHall(T: Terrain): Landmark {
-  const f = frame('SJSU Tower Hall', -296.02, 224.68, T, 149), k = f.k;
+  const f = frame('SJSU Tower Hall', -297.77, 222.65, T, 149), k = f.k;
   const ST: string = '#c9a26b', ST2: string = '#bb935d', TRIM = CREAM, TILE = '#9c4b30', TILE2 = '#7d3a25', STONE = '#d3c2a0', BRONZE = '#b38a34';
   // plinth, steps and main block (three storeys, eaves at 14.3 m)
   k.box(46, 1.0, 38, { p: [0, .5, 0], c: STONE, g: .86 });
@@ -148,7 +216,7 @@ function towerHall(T: Terrain): Landmark {
 
 /** 2. Dr. Martin Luther King Jr. Library: eight floors of precast concrete and glass in an H plan set diagonally, with a glass atrium spine. */
 function mlkLibrary(T: Terrain): Landmark {
-  const f = frame('SJSU MLK Library', -443.99, 197.86, T, 46), k = f.k;
+  const f = frame('SJSU MLK Library', -445.74, 195.64, T, 46), k = f.k;
   const CON = '#c9c1b0', CON2 = '#b4ab99', LIGHT = '#dad3c3', G1 = '#2f4452', G2 = '#3f586a', MULL = '#8d9398', ROOF = '#6e6b64', GREEN = '#7f8a6a', H = 31.9;
   const bar = (lz: number) => {
     k.box(108, H, 21.5, { p: [0, H / 2, lz], c: CON, g: .84 });
@@ -190,86 +258,106 @@ function mlkLibrary(T: Terrain): Landmark {
   return done(f, 62, 1800);
 }
 
-/** 3. Diaz Compean Student Union: cast-concrete body behind a curved southwest drum of glass and concrete, with glass wings, skylit atrium and canopy. */
+/** 3. Diaz Compean Student Union: 1969 cast-concrete building whose true plan is a 203 m bent slab, with a recessed north court, an angled glazed south front and the main entrance on the west end toward Tower Lawn. */
 function studentUnion(T: Terrain): Landmark {
-  const f = frame('SJSU Student Union', -36.72, 70.98, T, 59), k = f.k;
-  const CON = '#bdb6a7', CON2 = '#cfc9bc', LIGHT = '#e2dccd', G1 = '#2d4354', G2 = '#3d586c', MULL = '#737a81', ROOF = '#6f6c66', BLUE = '#0055A2', GOLD = '#E5A823', H = 15.2;
-  // rear cast-concrete bar
-  k.box(146, H, 26, { p: [0, H / 2, -13], c: CON, g: .85 });
-  k.box(146.6, .8, 26.6, { p: [0, H + .3, -13], c: CON2, g: .83 });
-  for (let x = -66; x <= 66; x += 11) k.box(1.6, H + .2, .8, { p: [x, H / 2, .28], c: CON2, g: .82 });
-  for (const y of [4.4, 9.8]) { k.box(146.6, .5, .7, { p: [0, y, -26.2], c: CON2, g: .82 }); for (let x = -62; x <= 62; x += 8.2) k.box(4.6, 2.5, .16, { p: [x, y + 2.0, -26.1], c: G1, g: .13, m: .55, e: .06 }); }
-  // curved front drum (partial cylinder, centre local (-8, -26), radius 38, facing +z)
-  const dx = -8, dz = -26, R = 38, TH = .95, arc = (r: number, y: number, h: number, t0: number, t1: number, c: string, g: number, m = 0, open = false) => k.add(new THREE.CylinderGeometry(r, r, h, 34, 1, open, t0, t1 - t0), { p: [dx, y, dz], c, g, m });
-  arc(R, H / 2, H, -TH, TH, CON, .84);
-  for (const y of [5.15, 13.85, H + .25]) arc(R + .16, y, .55, -TH - .02, TH + .02, LIGHT, .8);
-  for (const t of [-TH, TH]) k.box(R, H, .7, { p: [dx + R / 2 * Math.sin(t), H / 2, dz + R / 2 * Math.cos(t)], r: [0, t - Math.PI / 2, 0], c: CON, g: .84 });
-  // glass curtain panels in the curve (upper band) and the ground-floor entrance glass
-  for (let i = 0; i < 9; i++) { const tc = -.84 + i * .21; arc(R + .1, 9.5, 7.6, tc - .075, tc + .075, i % 2 ? G2 : G1, .12, .58, true); }
-  for (let i = 0; i < 5; i++) { const tc = -.46 + i * .23; arc(R + .1, 2.75, 3.9, tc - .085, tc + .085, i === 2 ? '#1f2a33' : G2, .12, .58, true); }
-  for (const t of [-.55, -.28, 0, .28, .55]) { const x = dx + (R + .2) * Math.sin(t), z = dz + (R + .2) * Math.cos(t); k.box(.5, 10, .5, { p: [x, 7.6, z], r: [0, t, 0], c: CON2, g: .82 }); }
-  // skylit atrium rising behind the drum
-  k.box(16, 21.5, 15, { p: [dx, 10.75, -16], c: '#43607a', g: .1, m: .58, e: .1 });
-  for (const x of [dx - 8, dx, dx + 8]) k.box(.35, 21.8, .6, { p: [x, 10.9, -8.3], c: MULL, g: .32, m: .7 });
-  for (const y of [5.2, 10.4, 15.6, 20.6]) k.box(16.4, .34, 15.4, { p: [dx, y, -16], c: MULL, g: .32, m: .7 });
-  k.box(14, .7, 12, { p: [dx, 22.1, -16], c: '#cfe2ec', g: .08, m: .25, e: .35 });
-  // glass wings at both ends
-  for (const sx of [-1, 1]) {
-    const wx = sx * 74;
-    k.box(30, 4.2, 42, { p: [wx, 2.1, 0], c: CON2, g: .84 });
-    k.box(30, 11.8, 42, { p: [wx, 10.1, 0], c: '#c7c2b6', g: .82 });
-    k.box(30.8, .6, 42.8, { p: [wx, 16.3, 0], c: ROOF, g: .7 });
-    for (const oz of [-1, 1] as const) {
-      k.box(27, 10.6, .16, { p: [wx, 9.7, oz * 21.06], c: G1, g: .12, m: .58, e: .08 });
-      for (let u = -12; u <= 12; u += 2.4) k.box(.18, 10.7, .26, { p: [wx + u, 9.7, oz * 21.1], c: MULL, g: .32, m: .7 });
-      for (const y of [5.6, 13.6]) k.box(27.2, .25, .28, { p: [wx, y, oz * 21.12], c: MULL, g: .32, m: .7 });
-      k.box(30.2, 1.0, .5, { p: [wx, 4.2, oz * 21.1], c: LIGHT, g: .8 });
-    }
-    k.box(30.1, 1.0, 42.2, { p: [wx, 15.9, 0], c: LIGHT, g: .8 });
-  }
-  // entrance canopy, blue fascia and sign on the front
-  k.box(30, .5, 9, { p: [dx, 6.3, 16.6], c: '#d9d5c9', g: .6, m: .2 });
-  k.box(30.2, 1.9, .4, { p: [dx, 6.5, 21.2], c: BLUE, g: .55 }); k.box(30.2, .16, .45, { p: [dx, 5.48, 21.22], c: GOLD, g: .4, m: .3 });
-  for (const sx of [-1, 1]) k.box(.42, 6.05, .42, { p: [dx + sx * 13, 3.02, 20.2], c: '#63696f', g: .4, m: .55 });
-  const extras: THREE.Object3D[] = []; const sg = signMesh('DIAZ COMPEAN STUDENT UNION', 23, 1.3); if (sg) { sg.position.set(dx, 6.62, 21.42); extras.push(sg); }
-  hit(f, 0, -13, 0, 146, H, 26); hit(f, 74, 0, 0, 30, 16.3, 42); hit(f, -74, 0, 0, 30, 16.3, 42); hit(f, dx, 3, 0, 64, H, 32); hit(f, dx, 17, 3, 30, 4, 9);
-  return done(f, 96, 1900, extras);
+  const f = frame('SJSU Student Union', -65.9, 83.13, T, 149), k = f.k;
+  const CON = '#bdb6a7', CON2 = '#cfc9bc', LIGHT = '#e2dccd', G1 = '#2d4354', G2 = '#3d586c', MULL = '#737a81', ROOF = '#6f6c66', H = 15.2;
+  const OUT: [number, number][] = [
+    [-2, 20.8], [12.3, 21.3], [12.3, 30.9], [97.4, 32.3], [97.5, 5.4], [101.6, 5.5], [101.6, -9.1], [58.1, -11.1],
+    [15.9, -20.9], [15.3, -18.8], [-1.8, -19.7], [-1.8, -28.6], [-5.3, -28.6], [-6.7, -33.5], [-9.6, -34.1],
+    [-64.1, -33.7], [-64.1, -30.2], [-65.8, -30.1], [-65.8, -28.6], [-67.7, -28.6], [-67.7, -33.2], [-99.2, -33.3],
+    [-99.2, -28.5], [-97.6, -28.6], [-97.7, -21], [-95.3, -21], [-95.4, -19.5], [-101.5, -19.4], [-101.6, -13.8],
+    [-72.2, -5.9], [-69.3, -6.4], [-69.5, 29], [-66, 29], [-66, 30.4], [-64.7, 30.4], [-64.7, 33.9], [-7.1, 34.2],
+    [-7.1, 30.7], [-5.6, 30.6], [-5.5, 29.2], [-2, 29.2],
+  ];
+  const E = edges(OUT);
+  k.add(prismGeo(OUT, H), { c: CON, g: .85 });
+  k.add(flatGeo(OUT, .992, -0.7, 2), { p: [0, H + .04, 0], c: ROOF, g: .92 });
+  const facade = [2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 20, 21, 23, 27, 28, 30, 35].map(i => E[i]);
+  // parapet and floor belts
+  bands(k, E, H + .25, .55, .32, .06, CON2, { g: .82 });
+  for (const y of [3.8, 7.6, 11.4]) bands(k, facade, y, .42, .24, .06, CON2, { g: .82 });
+  // window ribbons broken by concrete piers (floors at 3.8 m)
+  const ribbon = (i: number, y: number, h: number, glass: string, step = 8.5) => {
+    const e = E[i]; if (e.L < 6) return; const n = Math.max(1, Math.round(e.L / step));
+    for (let j = 0; j < n; j++) { const lo = j * e.L / n + 1.15, hi = (j + 1) * e.L / n - 1.15; curtain(k, e, lo, hi, y - h / 2, y + h / 2, glass, MULL, 2.6); }
+  };
+  for (const [i, glass] of [[2, G1], [35, G2], [30, G2], [14, G1], [20, G2]] as const) for (const y of [5.7, 9.5]) ribbon(i, y, 2.15, glass, i === 35 ? 7.2 : 8.6);
+  ribbon(2, 13.15, 1.65, G2, 8.6); ribbon(35, 13.15, 1.65, G1, 7.2); ribbon(30, 13.15, 1.65, G1, 8.8);
+  // ground-floor glazing on the south front, the diagonal NW wall and the step walls
+  ribbon(6, 2.1, 2.9, G1, 7.4); ribbon(7, 2.1, 2.9, G2, 7.3); ribbon(14, 2.1, 2.7, G2, 9.0); ribbon(20, 2.1, 2.7, G1, 7.8);
+  ribbon(28, 5.75, 2.0, G2, 7.6); ribbon(28, 9.55, 2.1, G1, 7.6); ribbon(28, 2.1, 2.8, G1, 7.6);
+  ribbon(10, 5.75, 2.0, G1, 8.9); ribbon(10, 9.55, 2.0, G2, 8.9); ribbon(10, 2.1, 2.9, G2, 8.9);
+  ribbon(9, 5.75, 2.0, G2, 8.5); ribbon(9, 9.55, 2.0, G1, 8.5); ribbon(9, 2.1, 2.9, G1, 8.5);
+  // continuous upper glazing on the angled south front (east half)
+  for (const i of [6, 7]) for (const y of [5.7, 9.5]) curtain(k, E[i], .9, E[i].L - .9, y - 1.1, y + 1.1, i === 6 ? G2 : G1, MULL, 2.7);
+  // concrete piers on the main facades
+  for (const [i, step] of [[2, 8.6], [35, 7.2], [14, 9.0], [20, 7.8], [6, 7.4], [7, 7.3], [28, 7.6], [9, 8.5], [10, 8.9], [30, 8.8]] as const) piers(k, E[i], step, 1.25, 0, H + .4, .55, .12, CON2);
+  for (const i of [21, 23, 27]) piers(k, E[i], 4.2, 1.2, 0, H + .4, .5, .12, CON2);
+  // main entrance on the +x end bay (toward Tower Lawn): full-height glazing, canopy with blue fascia and sign
+  const e5 = E[5];
+  curtain(k, e5, .5, e5.L - .5, .45, 5.7, G1, MULL, 2.2);
+  winRow(k, e5, 8.7, 2.3, 2.0, .85, 1.3, G2, CON2); winRow(k, e5, 12.25, 2.3, 1.55, .85, 1.3, G1, CON2);
+  for (const u of [0.7, e5.L - 0.7]) panel(k, e5, u - .72, u + .72, H / 2, H + .3, .7, .22, LIGHT, { g: .8 });
+  k.box(8.2, .5, 19, { p: [105.4, 5.95, -1.8], c: LIGHT, g: .6, m: .15 });
+  k.box(.42, 1.85, 19.1, { p: [109.35, 6.2, -1.8], c: BLUE, g: .55 });
+  k.box(.48, .16, 19.1, { p: [109.36, 5.28, -1.8], c: GOLD, g: .4, m: .3 });
+  for (const z of [-10.1, -1.8, 6.5]) k.box(.42, 5.7, .42, { p: [108.6, 2.85, z], c: '#63696f', g: .4, m: .55 });
+  const extras: THREE.Object3D[] = [];
+  const sg = signMesh('DIAZ COMPEAN STUDENT UNION', 16.8, 1.25); if (sg) { sg.position.set(109.6, 6.22, -1.8); sg.rotation.y = Math.PI / 2; extras.push(sg); }
+  // roof: skylit atrium over the centre and plant rooms
+  k.box(30, 3.4, 15, { p: [-12, H + 1.7, 4], c: '#496478', g: .1, m: .58, e: .12 });
+  for (const x of [-26.8, -21.3, -15.8, -10.3, -4.8, 2.7]) k.box(.32, 3.5, 15.4, { p: [x, H + 1.75, 4], c: MULL, g: .32, m: .7 });
+  for (const z of [-3.3, 4, 11.3]) k.box(30.4, .32, .36, { p: [-12, H + 1.75, z], c: MULL, g: .32, m: .7 });
+  k.box(31.5, .45, 16.4, { p: [-12, H + 3.6, 4], c: LIGHT, g: .75 }); k.box(27, .35, 12, { p: [-12, H + 3.95, 4], c: '#cfe2ec', g: .08, m: .25, e: .35 });
+  k.box(10, 2.6, 8, { p: [-84, H + 1.3, -22], c: '#8c8578', g: .8 }); k.box(8, 2.2, 7, { p: [-38, H + 1.1, 12], c: '#8c8578', g: .8 }); k.box(6, 1.9, 6, { p: [70, H + .95, 20], c: '#9a9386', g: .8 });
+  colPoly(f, OUT, H);
+  hit(f, 105.4, -1.8, 5.6, 8.2, 1.7, 19.1);
+  for (const z of [-10.1, -1.8, 6.5]) hit(f, 108.6, z, 0, .5, 5.7, .5);
+  hit(f, -12, 4, H, 30, 4.0, 15);
+  return done(f, 118, 2000, extras);
 }
 
-/** 4. Washington Square Hall: 1933 brick teaching building with stone base, cream cornice, tall windows, corner quoins and a stone entry portico. */
+/** 4. Washington Square Hall: 1933 brick teaching building on its true L-shaped plan, with stone base, cream cornice, tall windows, corner piers and a stone entry portico on the front bay. */
 function washingtonSquare(T: Terrain): Landmark {
-  const f = frame('SJSU Washington Square Hall', -367.91, 333.03, T, 150), k = f.k;
+  const f = frame('SJSU Washington Square Hall', -369.5, 322.51, T, 150), k = f.k;
   const BRICK = '#a35a41', BRICK2 = '#8f4b36', STONE = '#d9cbb0', STONE2 = '#c7b797', TRIM = '#e7dcc2', ROOF = '#6a6058', GLASS = '#28343d', H = 13.5;
-  k.box(66.6, 1.2, 56.6, { p: [0, .6, 0], c: STONE2, g: .86 });
-  k.box(66, 11.2, 56, { p: [0, 1.2 + 5.6, 0], c: BRICK, g: .86 });
-  k.box(66.9, .95, 56.9, { p: [0, 12.75, 0], c: TRIM, g: .8 }); // cornice
-  k.box(66.3, .9, 56.3, { p: [0, H + .35, 0], c: BRICK2, g: .86 }); // parapet
-  k.box(64, .12, 54, { p: [0, H + .85, 0], c: ROOF, g: .92 });
-  k.box(10, 2.6, 8, { p: [-14, H + 2.0, -12], c: '#8d857a', g: .8 }); k.box(10.6, .4, 8.6, { p: [-14, H + 3.5, -12], c: STONE2, g: .82 });
-  k.box(6, 1.8, 5, { p: [16, H + 1.7, 10], c: '#8d857a', g: .8 });
-  // brick corner quoins in stone
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let y = 2.2; y < 12; y += 2.4) { const w = 1.6, d = 1.6; k.box(w, 1.0, .25, { p: [sx * 32.4, y, sz * 28.1], c: STONE, g: .84 }); k.box(.25, 1.0, d, { p: [sx * 33.1, y, sz * 27.4], c: STONE, g: .84 }); }
-  // tall windows on all four sides
-  const rows: [number, number][] = [[3.1, 2.5], [6.7, 2.5], [10.1, 1.9]];
-  for (const [yy, hh] of rows) {
-    for (let x = -26; x <= 26; x += 4.0) for (const oz of [-1, 1] as const) winZ(k, x, yy, oz * 28, 1.6, hh, oz, GLASS, TRIM);
-    for (let z = -21; z <= 21; z += 4.2) for (const ox of [-1, 1] as const) winX(k, ox * 33, yy, z, 1.6, hh, ox, GLASS, TRIM);
-    for (const ox of [-1, 1] as const) k.box(.35, .32, 55.6, { p: [ox * 32.85, yy + hh / 2 + .55, 0], c: STONE, g: .82 });
+  const OUT: [number, number][] = [[10.8, -1.5], [-34, -1.3], [-34.1, -24.4], [-10.8, -24.6], [-10.8, -29.8], [5.3, -29.8], [5.3, -24.9], [33.7, -25.2], [34.1, 18.9], [25, 19], [25.1, 29.8], [11.1, 29.8]];
+  const E = edges(OUT);
+  k.add(prismGeo(OUT, H), { c: BRICK, g: .86 });
+  k.add(flatGeo(OUT, .985, 0, -4), { p: [0, H + .04, 0], c: ROOF, g: .92 });
+  // stone base, cornice and parapet
+  bands(k, E, .8, 1.6, .36, .12, STONE2, { g: .86 });
+  bands(k, E, 12.95, .85, .46, .18, TRIM, { g: .8 });
+  bands(k, E, H + .45, .85, .3, .06, BRICK2, { g: .86 });
+  // tall windows on three storeys
+  for (const [yy, hh] of [[3.25, 2.35], [7.05, 2.35], [10.4, 1.8]] as const) for (const [i, w, gap, mg] of [[0, 1.6, 2.35, 1.8], [1, 1.6, 2.6, 2.2], [2, 1.6, 2.25, 1.7], [3, 1.25, 1.1, 1.2], [4, 1.5, 2.1, 1.6], [5, 1.25, 1.1, 1.2], [6, 1.6, 2.2, 1.6], [7, 1.6, 2.5, 2.0], [8, 1.5, 1.8, 1.2], [9, 1.5, 1.7, 1.2], [10, 1.5, 2.0, 1.5], [11, 1.6, 2.7, 1.9]] as const) winRow(k, E[i], yy, w, hh, gap, mg, GLASS, TRIM);
+  // stone corner piers
+  for (const [x, z] of [[10.8, -1.5], [-34, -1.3], [-34.1, -24.4], [-10.8, -29.8], [5.3, -29.8], [33.7, -25.2], [34.1, 18.9], [25.1, 29.8], [11.1, 29.8]] as const) k.box(1.15, 12.4, 1.15, { p: [x, 6.2, z], c: STONE, g: .85 });
+  // stone entry portico on the front (-z) of the front bay
+  const px = -2.75;
+  k.box(12.6, .55, 4.2, { p: [px, .28, -31.7], c: STONE2, g: .86 });
+  k.box(9.6, .3, 1.8, { p: [px, .15, -34.6], c: STONE, g: .86 }); k.box(9.0, .3, 1.6, { p: [px, .45, -33.8], c: STONE, g: .86 });
+  for (const x of [px - 5.15, px - 1.75, px + 1.75, px + 5.15]) {
+    k.box(.96, .5, .96, { p: [x, .75, -32.6], c: STONE, g: .84 }); k.box(.64, 5.4, .64, { p: [x, 3.7, -32.6], c: STONE2, g: .84 }); k.box(.92, .36, .92, { p: [x, 6.58, -32.6], c: TRIM, g: .8 });
   }
-  // vertical brick pilasters on the front
-  for (const x of [-24, -16, -8, 8, 16, 24]) { k.box(1.1, 10.9, .3, { p: [x, 6.8, -28.1], c: BRICK2, g: .86 }); k.box(1.4, .45, .4, { p: [x, 12.2, -28.15], c: TRIM, g: .8 }); }
-  // stone entry portico on the front (-z)
-  for (const x of [-20.2, -14.2, -5.8, .2]) { k.box(2.0, 6.4, 3.4, { p: [x, 3.9, -29.4], c: STONE2, g: .84 }); k.box(1.3, 5.2, 1.3, { p: [x, 3.7, -30.3], c: STONE, g: .82 }); k.box(1.7, .4, 1.7, { p: [x, 6.4, -30.3], c: TRIM, g: .8 }); k.box(1.8, .4, 1.8, { p: [x, .75, -30.3], c: STONE2, g: .82 }); }
-  k.box(22.5, 1.5, 4.6, { p: [-10, 7.15, -29.9], c: STONE, g: .82 }); k.box(23.4, .5, 5.2, { p: [-10, 8.0, -30.0], c: TRIM, g: .8 });
-  gable(k, 23.4, 2.0, 1.6, { c: TRIM, p: [-10, 8.25, -28.0] });
-  k.box(5.2, 4.6, .2, { p: [-10, 3.7, -28.15], c: '#231d19', g: .45, m: .2 }); k.box(6.4, .6, 1.6, { p: [-10, .3, -32.6], c: STONE2, g: .85 });
-  hit(f, 0, 0, 0, 66.6, H + .8, 56.6); hit(f, -10, -30.4, 0, 23, 8.3, 4.8);
-  return done(f, 44, 1500);
+  k.box(12.6, 1.05, 3.9, { p: [px, 7.28, -31.5], c: STONE, g: .82 });
+  k.box(13.3, .38, 4.3, { p: [px, 7.98, -31.5], c: TRIM, g: .8 });
+  gable(k, 13.0, 2.15, 2.2, { c: STONE, p: [px, 8.15, -31.3] });
+  k.box(3.6, 4.7, .25, { p: [px, 2.85, -29.86], c: '#231d19', g: .45, m: .2 });
+  k.tor(1.8, .3, { p: [px, 5.2, -30.02], c: TRIM, g: .8 }, Math.PI);
+  for (const sx of [-1, 1]) k.box(.5, 4.9, .5, { p: [px + sx * 2.15, 2.95, -30.05], c: STONE, g: .82 });
+  // roof plant
+  k.box(8, 2.5, 6, { p: [-15, H + 1.3, -12], c: '#8d857a', g: .8 }); k.box(5.5, 1.9, 4.5, { p: [18.5, H + 1.0, 8], c: '#8d857a', g: .8 }); k.box(5, 1.6, 4, { p: [18, H + .85, 24.5], c: '#8d857a', g: .8 });
+  colPoly(f, OUT, H);
+  hit(f, px, -32.2, 0, 12.8, 8.2, 3.9);
+  hit(f, px, -34.3, 0, 9.8, .7, 2.4);
+  return done(f, 46, 1500);
 }
 
 /** 5. Event Center: brick and concrete arena concourse with a shallow metal dome, lower brick wings, glazed entry and marquee. */
 function eventCenter(T: Terrain): Landmark {
-  const f = frame('SJSU Event Center', -12.51, 227.47, T, 149), k = f.k;
+  const f = frame('SJSU Event Center', -14.25, 225.46, T, 149), k = f.k;
   const BRICK = '#9c5a3f', CONC = '#c7bfb0', CONC2 = '#b5ad9d', METAL = '#9aa1a8', G1 = '#2c3f4c', G2 = '#3e5668', BLUE = '#0055A2', GOLD = '#E5A823', MULL = '#7c8389';
   const round = (r: number, y: number, h: number, c: string, g: number, m = 0) => { for (const sx of [-1, 1]) k.cyl(r, r, h, { p: [sx * 17, y, 0], c, g, m }, 30); k.box(34, h, r * 2, { p: [0, y, 0], c, g, m }); };
   // brick base of the arena bowl
@@ -311,26 +399,43 @@ function eventCenter(T: Terrain): Landmark {
   return done(f, 88, 1700, extras);
 }
 
-/** 6. Boccardo Business Center: dark-glass classroom block with precast bands, piers and a canopy. */
+/** 6. Boccardo Business Center: dark-glass classroom block on its true L-shaped plan (59 m x 49 m), with precast bands, piers, roof plant and a canopy over the entrance in the west wing's east wall. */
 function boccardo(T: Terrain): Landmark {
-  const f = frame('SJSU Boccardo Business Center', 111.99, 66.04, T, 59), k = f.k;
-  const GL = '#44596a', FR = '#d2cabb', CON = '#b7af9f', H = 16.4;
-  k.box(47, H, 57, { p: [0, H / 2, 0], c: GL, g: .16, m: .52, e: .05 });
-  for (const y of [4.25, 8.45, 12.65]) k.box(47.8, .6, 57.8, { p: [0, y, 0], c: FR, g: .8 });
-  for (let x = -22; x <= 22; x += 7.4) for (const oz of [-1, 1] as const) k.box(1.35, H + .2, .8, { p: [x, H / 2 + .1, oz * 28.5], c: FR, g: .8 });
-  for (let z = -24; z <= 24; z += 8) for (const ox of [-1, 1] as const) k.box(.8, H + .2, 1.35, { p: [ox * 23.5, H / 2 + .1, z], c: FR, g: .8 });
-  k.box(47.6, .8, 57.6, { p: [0, H + .4, 0], c: CON, g: .82 }); k.box(11, 2.4, 13, { p: [-10, H + 2.0, 8], c: '#8c8578', g: .8 }); k.box(7, 1.8, 8, { p: [14, H + 1.7, -12], c: '#8c8578', g: .8 });
-  k.box(16, 5.2, .3, { p: [0, 2.6, -28.55], c: '#1d252c', g: .12, m: .5, e: .1 });
-  for (let x = -7; x <= 7; x += 2.35) k.box(.22, 5.2, .36, { p: [x, 2.6, -28.62], c: '#979ca1', g: .35, m: .65 });
-  k.box(19, .5, 6.4, { p: [0, 5.8, -31.8], c: FR, g: .7 }); for (const x of [-8.2, 8.2]) k.box(.36, 5.55, .36, { p: [x, 2.78, -34.4], c: '#6c7278', g: .4, m: .55 });
-  k.box(13, .3, 1.6, { p: [0, .15, -35.6], c: CON, g: .86 });
-  hit(f, 0, 0, 0, 47, H + .8, 57); hit(f, 0, -31.8, 0, 19, 5.8, 6.4);
-  return done(f, 40, 1500);
+  const f = frame('SJSU Boccardo Business Center', 106.44, 64.09, T, 149), k = f.k;
+  const GL = '#44596a', GL2 = '#36495a', FR = '#d2cabb', CON = '#b7af9f', MULL = '#9aa0a5', ROOF = '#6f6c66', NAVY = '#1c3f66', GOLD = '#E5A823', H = 16.4;
+  const OUT: [number, number][] = [[-29.6, 24.5], [-29.6, -24.6], [29.6, -23.8], [29.6, -.4], [-8.1, -.5], [-8.1, 24.6]];
+  const E = edges(OUT);
+  k.add(prismGeo(OUT, H), { c: GL, g: .16, m: .52, e: .05 });
+  k.add(flatGeo(OUT, .98, -5, -5), { p: [0, H + .04, 0], c: ROOF, g: .92 });
+  // horizontal precast bands and parapet
+  bands(k, E, 4.1, .62, .34, .12, FR, { g: .8 }); bands(k, E, 8.2, .62, .34, .12, FR, { g: .8 }); bands(k, E, 12.3, .62, .34, .12, FR, { g: .8 });
+  bands(k, E, H + .3, .85, .36, .08, CON, { g: .82 });
+  const e4 = E[4];
+  for (const e of E) if (e !== e4) piers(k, e, 7.6, 1.3, 0, H + .4, .72, .2, FR);
+  for (const u of [0.65, 9.5, 20.1, e4.L - .65]) panel(k, e4, u - .65, u + .65, H / 2 + .1, H + .4, .72, .2, FR, { g: .8 });
+  // glazed stair bays and dark glass strips between the bands
+  for (const [i, u0, u1] of [[1, 10, 18], [1, 41, 49], [0, 18, 30], [2, 6, 17.4], [3, 8, 30], [5, 4, 17]] as const) for (const y of [2.0, 6.15, 10.25, 14.2]) curtain(k, E[i], u0, u1, y - 1.05, y + 1.05, GL2, MULL, 2.6);
+  // entrance in the west wing's east wall (edge 4, facing +x)
+  curtain(k, e4, 10.4, 19.2, .45, 5.75, '#2b3f4c', MULL, 2.2);
+  panel(k, e4, 12.9, 16.7, 1.95, 3.4, .24, .18, '#1b252d', { g: .12, m: .5, e: .1 });
+  for (const u of [13.85, 14.8, 15.75]) panel(k, e4, u - .11, u + .11, 1.95, 3.4, .3, .22, MULL, { g: .35, m: .65 });
+  k.box(4.9, .46, 12.8, { p: [-5.7, 6.0, 14.6], c: FR, g: .68, m: .1 });
+  k.box(.26, .95, 12.9, { p: [-3.28, 6.05, 14.6], c: NAVY, g: .55 });
+  k.box(.3, .15, 12.9, { p: [-3.28, 5.56, 14.6], c: GOLD, g: .4, m: .3 });
+  for (const z of [9.4, 19.8]) k.box(.36, 5.75, .36, { p: [-3.7, 2.87, z], c: '#6c7278', g: .4, m: .55 });
+  // roof plant
+  k.box(9.5, 2.5, 8, { p: [-13, H + 1.29, -13.5], c: '#8c8578', g: .8 }); k.box(7, 2.1, 7, { p: [10, H + 1.09, -12], c: '#8c8578', g: .8 }); k.box(4.5, 1.6, 5, { p: [-19.5, H + .84, 11], c: '#8c8578', g: .8 });
+  const extras: THREE.Object3D[] = [];
+  signOn(extras, e4, 14.6, 6.05, 5.02, 'BOCCARDO BUSINESS CENTER', 10.6, .82, '#1c3f66');
+  colPoly(f, OUT, H);
+  hit(f, -5.7, 14.6, 5.7, 4.9, .7, 12.8);
+  hit(f, -3.7, 9.4, 0, .42, 5.75, .42); hit(f, -3.7, 19.8, 0, .42, 5.75, .42);
+  return done(f, 42, 1500, extras);
 }
 
 /** 7. Business Tower: thirty-metre dark-glass office and classroom tower with precast floor bands, corner piers and a louvred plant screen. */
 function businessTower(T: Terrain): Landmark {
-  const f = frame('SJSU Business Tower', 99.8, 25.19, T, 149), k = f.k;
+  const f = frame('SJSU Business Tower', 98.06, 21.76, T, 149), k = f.k;
   const GL = '#3d515d', FR = '#d4cdbe', CON = '#b8b0a0', H = 30.2;
   k.box(31, H, 30, { p: [0, H / 2, 0], c: GL, g: .14, m: .55, e: .05 });
   for (let y = 3.8; y < H; y += 3.8) k.box(31.7, .62, 30.7, { p: [0, y, 0], c: FR, g: .8 });
@@ -345,44 +450,66 @@ function businessTower(T: Terrain): Landmark {
   return done(f, 26, 1300);
 }
 
-/** 8. Hammer Theatre Center: bright blue modern playhouse on the Paseo, with a glazed front, thin canopy and a tall navy sign pylon. */
+/** 8. Hammer Theatre Center: bright blue modern playhouse on its true 60 m x 56 m footprint at the Paseo corner, with a taller stage house on the north-west, a full-height glazed prow lobby, canopy and corner sign pylon. */
 function hammerTheatre(T: Terrain): Landmark {
-  const f = frame('SJSU Hammer Theatre Center', -572.7, 389.8, T, 62), k = f.k;
-  const BLUE = '#1c5ca8', BLUE2 = '#164b8b', NAVY = '#0e2f5c', GLASS = '#22323d', GLASS2 = '#2f4656', STEEL = '#8d969d', LIGHT = '#d9d7d0', ROOF = '#8f8d88', H = 16.5, D = 32, W = 44;
-  k.box(W + 2, .5, D + 2, { p: [0, .25, 0], c: LIGHT, g: .82 });
-  k.box(W, H, D, { p: [0, H / 2 + .5, 0], c: BLUE, g: .55 });
-  for (const y of [4.6, 9.0, 13.4]) k.box(W + .24, .24, D + .24, { p: [0, y, 0], c: BLUE2, g: .5 });
-  k.box(W + .7, .7, D + .7, { p: [0, H + .85, 0], c: BLUE2, g: .5 });
-  k.box(W - 2, .12, D - 2, { p: [0, H + 1.24, 0], c: ROOF, g: .9 });
-  k.box(18, 2.4, 12, { p: [-6, H + 2.5, -5], c: STEEL, g: .5, m: .3 });
-  for (const x of [-2, 2]) k.box(3.6, 1.5, 3.2, { p: [x + 4, H + 1.95, 4], c: STEEL, g: .5, m: .25 });
-  // glazed front on the -z side: curtain wall, mullions, doors and canopy
-  k.box(30, 8.8, .36, { p: [2, 5.9, -D / 2 - .05], c: GLASS, g: .12, m: .6, e: .09 });
-  for (let x = -13; x <= 17.1; x += 3) k.box(.22, 9.0, .42, { p: [x, 5.9, -D / 2 - .2], c: STEEL, g: .35, m: .6 });
-  for (const y of [4.35, 7.3, 10.04]) k.box(30.2, .24, .42, { p: [2, y, -D / 2 - .2], c: STEEL, g: .35, m: .6 });
-  k.box(7.6, 3.5, .3, { p: [2, 2.3, -D / 2 - .12], c: '#16212a', g: .12, m: .5, e: .1 });
-  for (const x of [-1.8, 2, 5.8]) k.box(.16, 3.5, .36, { p: [x, 2.3, -D / 2 - .22], c: STEEL, g: .35, m: .65 });
-  k.box(32, .45, 7, { p: [2, 7.2, -D / 2 - 3.4], c: LIGHT, g: .6, m: .15 });
-  k.box(32.2, .95, .32, { p: [2, 6.72, -D / 2 - 6.95], c: BLUE2, g: .5 });
-  k.box(32.2, .16, .34, { p: [2, 6.17, -D / 2 - 6.96], c: GOLD, g: .42, m: .3 });
-  for (const x of [-10.5, 14.5]) k.box(.42, 6.7, .42, { p: [x, 3.85, -D / 2 - 6.2], c: STEEL, g: .4, m: .55 });
-  // upper side glazing and a tall sign pylon on the street corner
-  for (const [x, s] of [[-W / 2 - .06, -1], [W / 2 + .06, 1]] as const) {
-    k.box(.36, 3.4, 20, { p: [x, 10.8, 1], c: GLASS2, g: .12, m: .58, e: .05 });
-    for (let z = -8; z <= 10.1; z += 4.5) k.box(.42, 3.5, .2, { p: [x + s * .08, 10.8, z], c: STEEL, g: .35, m: .6 });
-  }
-  k.box(1.6, 12.5, 1.6, { p: [-W / 2 - 1.0, 6.8, -D / 2 - 1.2], c: NAVY, g: .45 });
-  k.box(1.9, .35, 1.9, { p: [-W / 2 - 1.0, 13.25, -D / 2 - 1.2], c: GOLD, g: .42, m: .3 });
+  const f = frame('SJSU Hammer Theatre Center', -574.51, 388.83, T, 62), k = f.k;
+  const BLUE = '#1c5ca8', BLUE2 = '#164b8b', NAVY = '#0e2f5c', GLASS = '#22323d', GLASS2 = '#2f4656', STEEL = '#8d969d', LIGHT = '#d9d7d0', ROOF = '#8f8d88', GOLD = '#E5A823', H = 15.2, HS = 22.0;
+  const OUT: [number, number][] = [[-29.9, -26.4], [-28.4, -7.6], [-29.5, -1.4], [-28.6, 11], [-27.6, 17], [-28.6, 24.8], [-11.7, 23.8], [-11.7, 22.6], [-1.9, 23.5], [10.1, 25.6], [16, 28.2], [16.5, 25], [19.5, 25.5], [22.7, 7.3], [29.5, -3.5], [24.7, -4.5], [25.7, -10.2], [16.9, -11.9], [16, -28.2]];
+  const STAGE: [number, number][] = [[-29.7, -26.6], [15.8, -28.0], [16.8, -12.0], [-28.5, -12.0]];
+  const E = edges(OUT), ES = edges(STAGE);
+  k.add(prismGeo(OUT, H), { c: BLUE, g: .55 });
+  k.add(flatGeo(OUT, .985, -3.3, -1), { p: [0, H + .04, 0], c: ROOF, g: .92 });
+  // blue panel seams, vertical ribs and parapet
+  const seams = [0, 1, 2, 3, 4, 5, 7, 8, 9, 12, 13, 15, 16, 17, 18].map(i => E[i]);
+  for (const y of [4.5, 8.85, 13.2]) bands(k, seams, y, .24, .26, .09, BLUE2, { g: .5 });
+  bands(k, E, H + .26, .6, .34, .05, BLUE2, { g: .5 });
+  for (const i of [0, 2, 5, 8, 12, 17, 18]) piers(k, E[i], 5.2, .26, 0, H, .3, .13, BLUE2);
+  // stage house rising above the main roof
+  k.add(prismGeo(STAGE, HS - H + .15), { p: [0, H - .15, 0], c: BLUE2, g: .5 });
+  k.add(flatGeo(STAGE, .975, -6.5, -20), { p: [0, HS + .04, 0], c: ROOF, g: .92 });
+  bands(k, ES, HS + .28, .65, .34, .05, '#123f78', { g: .5 });
+  for (const y of [17.6, 19.8]) bands(k, ES, y, .22, .26, .08, '#123f78', { g: .5 });
+  for (const e of ES) piers(k, e, 4.4, .3, H, HS, .34, .14, '#123f78', false);
+  // glazed lobby on the east wall and the south-east prow
+  const e12 = E[12], e13 = E[13], e15 = E[15], e16 = E[16];
+  curtain(k, e12, 1.0, e12.L - 1.0, .45, 6.0, GLASS, STEEL, 2.4);
+  curtain(k, e13, .4, e13.L - .4, .45, 12.7, GLASS2, STEEL, 1.65);
+  panel(k, e13, .4, e13.L - .4, 6.45, .55, .3, .2, BLUE2, { g: .5 });
+  curtain(k, e15, .5, e15.L - .5, .45, 6.0, GLASS, STEEL, 2.0);
+  curtain(k, e16, .8, e16.L - .8, .45, 5.9, GLASS, STEEL, 2.2);
+  panel(k, e12, 7.1, 10.9, 1.95, 3.3, .24, .2, '#16212a', { g: .12, m: .5, e: .1 });
+  // canopy over the prow: slab, blue fascia, gold line, steel posts, sign
+  const can = (du: number, off: number, y: number, w: number, h: number, d: number, ang: Edge, c: string, o: { g?: number; m?: number; e?: number } = {}) =>
+    k.box(w, h, d, { p: [ang.mx + ang.dx * du + ang.nx * off, y, ang.mz + ang.dz * du + ang.nz * off], r: [0, Math.atan2(-ang.dz, ang.dx), 0], c, ...o });
+  can(0, 2.75, 6.55, 15.2, .46, 5.0, e13, LIGHT, { g: .6, m: .15 });
+  can(0, 5.35, 6.2, 15.4, 1.25, .28, e13, BLUE2, { g: .5 });
+  can(0, 5.52, 5.55, 15.4, .15, .3, e13, GOLD, { g: .42, m: .3 });
   const extras: THREE.Object3D[] = [];
-  const big = signMesh('HAMMER THEATRE', 22, 1.7, '#0d3b73'); if (big) { big.position.set(2, 12.3, -D / 2 - .16); big.rotation.y = Math.PI; extras.push(big); }
-  const blade = signMesh('HAMMER', 8, 1.3, '#0d3b73'); if (blade) { blade.position.set(-W / 2 - 1.0, 11.6, -D / 2 - 2.05); blade.rotation.y = Math.PI; extras.push(blade); }
-  hit(f, 0, 0, 0, W + .9, H + 1.2, D + .9); hit(f, 2, -D / 2 - 3.4, 6.0, 32, 1.5, 7); hit(f, -W / 2 - 1.0, -D / 2 - 1.2, 0, 1.8, 13.6, 1.8);
-  return done(f, 36, 1600, extras);
+  signOn(extras, e13, e13.L / 2, 6.25, 5.68, 'HAMMER THEATRE', 11.2, .9, '#0d3b73');
+  const post = (u: number, off: number) => { const x = e13.a[0] + e13.dx * u + e13.nx * off, z = e13.a[1] + e13.dz * u + e13.nz * off; k.box(.38, 6.35, .38, { p: [x, 3.18, z], c: '#676e75', g: .4, m: .55 }); return [x, z] as const; };
+  const postA = post(2.3, 4.9), postB = post(e13.L - 2.3, 4.9);
+  // tall navy sign pylon on the corner plaza
+  const px = 34.2, pz = 2.2;
+  k.box(2.1, .4, 2.1, { p: [px, .2, pz], c: '#b9b6ad', g: .85 });
+  k.box(1.5, 9.2, 1.5, { p: [px, 4.8, pz], c: NAVY, g: .45 });
+  k.box(.4, 1.95, 6.5, { p: [px, 10.35, pz], c: NAVY, g: .45 });
+  k.box(.52, .2, 6.7, { p: [px, 11.4, pz], c: GOLD, g: .42, m: .3 });
+  for (const sx of [-1, 1] as const) { const m = signMesh('HAMMER', 6.0, 1.5, '#0d3b73'); if (m) { m.position.set(px + sx * .21, 10.35, pz); m.rotation.y = sx * Math.PI / 2; extras.push(m); } }
+  // roof plant on the auditorium roof and the stage house roof
+  k.box(9, 2.5, 7, { p: [-6, H + 1.3, 4], c: STEEL, g: .5, m: .3 }); k.box(5.5, 1.9, 5, { p: [7, H + 1.0, 14], c: STEEL, g: .5, m: .25 }); k.box(4.5, 1.6, 4, { p: [1, H + .85, 21], c: STEEL, g: .5, m: .25 });
+  k.box(7, 1.7, 5.5, { p: [-12, HS + .9, -20], c: STEEL, g: .5, m: .3 }); k.box(4.5, 1.4, 4, { p: [2, HS + .74, -22], c: STEEL, g: .5, m: .25 });
+  colPoly(f, OUT, H); colPoly(f, STAGE, HS);
+  // canopy collider in world space, plus posts and pylon
+  const tangW = [e13.dx * f.c - e13.dz * f.s, e13.dx * f.s + e13.dz * f.c], cxL = e13.mx + e13.nx * 2.75, czL = e13.mz + e13.nz * 2.75;
+  f.col.box(f.x + cxL * f.c - czL * f.s, f.gy + 6.3, f.z + cxL * f.s + czL * f.c, 15.2, .55, 5.0, tangW[0], tangW[1]);
+  for (const [x, z] of [postA, postB]) hit(f, x, z, 0, .45, 6.3, .45);
+  hit(f, px, pz, 0, 2.0, 9.4, 2.0);
+  return done(f, 46, 1700, extras);
 }
 
 /** 9. Spartan Memorial: small Spanish Revival campus chapel in warm stucco, hipped red tile roof, arched doorway and a side bell tower. */
 function spartanMemorial(T: Terrain): Landmark {
-  const f = frame('SJSU Spartan Memorial', -296.6, 337.2, T, 51), k = f.k;
+  const f = frame('SJSU Spartan Memorial', -298.94, 335.46, T, 51), k = f.k;
   const ST = '#d8c6a4', ST2 = '#c8b48f', STONE = '#d5c7ab', STONE2 = '#bfae90', TRIM = '#ece0c6', TILE = '#9c4b30', TILE2 = '#81391f', GLASS = '#2b3238', BRONZE = '#6b5a3a';
   // paved forecourt and low planters
   k.box(27, .22, 18, { p: [0, .1, 0], c: STONE, g: .9 });

@@ -2,6 +2,8 @@
 
 Date: 2026-12-20. Basis: commit `d34c98b`, `npm run check` passes, game not run in a browser for this audit.
 
+The detailed plan for map accuracy (frame fit, full OSM tags, lidar heights, buildings, streets, map art) is in [SJSU_MAP_ACCURACY_PLAN.md](SJSU_MAP_ACCURACY_PLAN.md).
+
 ## 1. Goal
 
 Make a browser game set at San Jose State University where the place is the real place.

@@ -32,6 +32,23 @@ PATH = {"ped": (222, 209, 187), "cyc": (201, 220, 192), "ste": (205, 195, 178), 
 ROAD_ORDER = {"foo": 0, "ste": 0, "cyc": 0, "ped": 0, "ser": 1, "res": 2, "ter": 3, "sec": 4, "pri": 5}
 
 
+def building_styles() -> dict[int, str]:
+    """Building styles are assigned by build_world.py into the chunks; read them back by id."""
+    styles: dict[int, str] = {}
+    for f in (DATA / "c").glob("*.json"):
+        try:
+            d = json.loads(f.read_text())
+        except Exception:
+            continue
+        for b in d.get("b", []):
+            if b.get("s"):
+                styles[b["i"]] = b["s"]
+    return styles
+
+
+STYLES = building_styles()
+
+
 def draw_roads(d: ImageDraw.ImageDraw, box: tuple[float, float, float, float], k: float) -> None:
     bx0, bz0, bx1, bz1 = box
     X = lambda x: (x - bx0) * k  # noqa: E731
@@ -72,7 +89,7 @@ def draw_buildings(d: ImageDraw.ImageDraw, box: tuple[float, float, float, float
         if max(p[0::2]) < bx0 or min(p[0::2]) > bx1 or max(p[1::2]) < bz0 or min(p[1::2]) > bz1:
             continue
         pts = [((p[i] - bx0) * k, (p[i + 1] - bz0) * k) for i in range(0, len(p), 2)]
-        col = BCOL.get(b["s"], BCOL["brickmod"])
+        col = BCOL.get(STYLES.get(b["i"]) or b.get("s", ""), BCOL["brickmod"])
         d.polygon(pts, fill=col, outline=(126, 100, 84) if k > 0.2 else (150, 132, 120))
 
 

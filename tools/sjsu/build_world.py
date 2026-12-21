@@ -84,7 +84,7 @@ def main() -> None:
     buildings = sorted(seed["buildings"], key=lambda b: b["i"])
     for b in buildings:
         kind = b.get("k", "yes")
-        row = {k: b[k] for k in ("i", "p", "g", "gm", "e", "tp", "r", "s", "c", "rc", "f") if k in b}
+        row = {k: b[k] for k in ("i", "p", "h", "g", "gm", "e", "tp", "r", "s", "c", "rc", "f") if k in b}
         if b.get("n"):
             row["n"] = b["n"]
         apply_looks(row)

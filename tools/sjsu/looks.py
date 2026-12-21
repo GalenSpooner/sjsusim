@@ -42,7 +42,7 @@ CAMPUS = {
     10004: ('brickold', '#b06a4f', '#9c4b30', 'tile', 3, None, None),           # Dwight Bentel Hall
     10005: ('brickold', '#a9603f', '#8f4229', 'tile', 3, None, None),           # Central Classroom Building
     10006: ('precast', '#cbc3b0', '#76716a', 'flat', 5, None, None),            # MacQuarrie Hall
-    10007: ('darkglass', '#3d515d', '#6e6b64', 'flat', 5, None, None),          # Boccardo Business Center (model)
+    10007: ('darkglass', '#3d515d', '#6e6b64', 'flat', 4, None, None),          # Boccardo Business Center (model)
     10008: ('industrial', '#a6a7a2', '#6c6c68', 'flat', None, None, None),      # San Jose Cogeneration
     10009: ('brickmod', '#9c5a3f', '#828990', 'flat', 4, None, None),           # Event Center (model)
     10010: ('panel', '#c8c2b3', '#6f6b64', 'flat', 4, 16.0, None),              # Student Health Center
@@ -76,6 +76,20 @@ CAMPUS = {
     10687: ('house', '#d1b38e', '#5a4f48', 'gable', 3, None, None),             # Sigma Chi
     10688: ('house', '#d9c7a3', '#6b5f57', 'gable', 2, None, None),             # Sigma Alpha Epsilon
     10689: ('house', '#cbb59a', '#4f4642', 'gable', 3, None, None),             # Chi Pi Sigma
+    10867: ('house', '#d1b38e', '#5a4f48', 'gable', 2, 6.5, None),              # Associated Students House
+    # Buildings added from the 2026 OSM extract (multi-part relations and new footprints).
+    20076: ('garage', '#a9a59c', '#666765', 'flat', 4, 12.0, None),             # North Parking Garage
+    20093: ('stone', '#d0c7b4', '#74706a', 'flat', 4, 14.9, None),              # Alfred E. Alquist Building
+    20134: ('panel', '#c9b69c', '#67635d', 'flat', 7, 24.5, None),              # Colonnade
+    20334: ('panel', '#cdbfa6', '#6d6962', 'flat', 6, 21.0, None),              # 101 San Fernando
+    22264: ('brickold', '#b06a4f', '#8c4129', 'tile', 4, 15.64, None),          # Sweeney Hall
+    22311: ('precast', '#cfc6b4', '#76716a', 'flat', 3, 12.6, None),            # Charles W. Davidson College of Engineering
+    22312: ('panel', '#c9b69c', '#67635d', 'flat', 5, 17.8, None),              # Paseo Villas
+    22314: ('precast', '#d2c9b6', '#76716a', 'flat', 2, 9.47, None),            # Spartan Complex
+    22316: ('brickmod', '#b3765c', '#6f6b64', 'flat', 3, 10.57, None),          # Washburn Hall
+    22356: ('panel', '#c6b8a3', '#6c6963', 'flat', 6, 21.0, None),              # Paseo Plaza
+    22355: ('panel', '#cdbfa6', '#6d6962', 'flat', 3, 11.64, None),             # University Place
+    20096: ('house', '#d9c7a3', '#5a4f48', 'flat', 3, 7.02, None),              # The Sands
 }
 # Other places people know (not SJSU).
 SPECIAL = {
@@ -234,11 +248,11 @@ def apply_looks(row: dict) -> None:
         row['e'] = round(height, 2)
     row['r'] = {'t': 'f', 'u': []}
     cur_e = row.get('e', 10.0)
-    row['tp'] = max(row.get('tp', cur_e), cur_e)
+    row['tp'] = round(cur_e, 2)
     if roofkind in ('tile', 'gable'):
         rect = rectangle(row['p'])
         need = 0.68 if roofkind == 'gable' else 0.76
-        if rect and rect['fill'] >= need and 4.0 <= rect['W'] <= 80.0 and rect['L'] <= 170.0:
+        if rect and not row.get('h') and rect['fill'] >= need and 4.0 <= rect['W'] <= 80.0 and rect['L'] <= 170.0:
             if roofkind == 'tile':
                 r_rise = rise if rise else max(2.0, min(7.0, rect['W'] * 0.3))
                 hip = True
